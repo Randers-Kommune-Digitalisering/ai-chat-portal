@@ -235,12 +235,33 @@
     left: 0rem;
 }
 
+@media (prefers-color-scheme: dark) {
+    .sidebar {
+        background-color: #252629;
+        border-right: 1px solid rgba(255,255,255,0.08);
+        color: #eee;
+    }
+    .sidebar .header {
+        border-bottom: 1px dashed rgba(255,255,255,0.08);
+    }
+        .gpt-list a.router-link-active {
+            background-color: #7d7d7d25;
+        }
+        .gpt-list a:not(.router-link-active):hover {
+            background-color: #7d7d7d0c;
+        }
+    .toggleSidebarButton {
+        background-color: #2c2c2f;
+        border-color: rgba(255,255,255,0.08);
+        color: #eee;
+    }
+}
+
 main
 {
     /* Add padding for header */
     padding-top: 6rem;
 }
-
 /* Tablet or desktop */
 @media screen and (min-width: 53.125rem) /* 850px or 85rem using 16 px conversion */
 {
