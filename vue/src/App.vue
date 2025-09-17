@@ -153,24 +153,20 @@
             color: inherit;
             padding: 0.5rem 1rem;
             border-radius: 0.5rem;
-            transition: background-color 0.3s;
+            transition: background-color 0.2s;
             position: relative;
         }
         .gpt-list a .fa-star {
+            color: rgb(152, 132, 21);
             font-size: 1.2rem;
             float: right;
             transform: translateY(50%); /* Align star w/text */
             display: none;
+            transition: color 0.2s;
         }
         .gpt-list a .fa-star:hover {
             color: rgb(187, 163, 27);
             cursor: pointer;
-        }
-        .gpt-list.favorites a .fa-star {
-            color: rgb(152, 132, 21);
-        }
-        .gpt-list.favorites a .fa-star:hover {
-            color: rgb(187, 163, 27);
         }
         .gpt-list a.router-link-active {
             background-color: #00000016;
@@ -229,11 +225,11 @@
     padding: 0.5rem;
     cursor: pointer;
     font-size: 1.3rem;
-    background-color: #FEFCF7;
-    transition: left 0.4s ease-in-out, background-color 0.3s;
+    background-color: #FCFAF4;
+    transition: left 0.4s ease-in-out, background-color 0.2s;
 }
 .toggleSidebarButton:hover {
-    background-color: #F1EDE0;
+    background-color: #f3f2ee;
 }
 .sidebar.hidden ~ .toggleSidebarButton {
     left: 0rem;
