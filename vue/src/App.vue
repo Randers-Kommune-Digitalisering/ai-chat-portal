@@ -31,11 +31,11 @@
 
     function saveFavoritesToCookies() {
         const favoriteUids = assistants.value.filter(a => a.isFavorite).map(a => a.uid)
-        cookies.set('favoriteAssistants', JSON.stringify(favoriteUids), '30d')
+        cookies.set('randers_gpt_favorite_gpts', JSON.stringify(favoriteUids), '30d')
     }
 
     function loadFavoritesFromCookies() {
-        const cookie = cookies.get('favoriteAssistants')
+        const cookie = cookies.get('randers_gpt_favorite_gpts')
         let favoriteUids = []
         if (cookie) {
             try {
