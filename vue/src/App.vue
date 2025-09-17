@@ -1,18 +1,24 @@
 <script setup>
-    import { ref, computed } from 'vue'
+
+    import { ref, computed, onMounted } from 'vue'
+    import { useCookies } from 'vue3-cookies'
+
     import RandersLogo from '@/components/Randers-logo.vue'
 
+    const { cookies } = useCookies()
     const currentGPT = ref(null)
     const sidebarVisible = ref(true)
 
     const assistants = ref([
         {
+            uid: 'broen-gpt',
             name: 'Broen-GPT',
             tooltip: 'Find information fra Broen, og få svar på dine spørgsmål. Har adgang til Randers Kommune\'s intranet, Broen.',
             route: '/portal/broen-gpt',
             isFavorite: false
         },
         {
+            uid: 'indkob-gpt',
             name: 'Indkøbsregler-GPT',
             tooltip: 'Få svar på dine spørgsmål omkring indkøb i Randers Kommune.',
             route: '/portal/indkob-gpt',
@@ -23,14 +29,39 @@
     const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite))
     const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite))
 
-    function toggleFavorite(assistant) {
-        console.log("Toggling favorite for:", assistant.name);
+    function saveFavoritesToCookies() {
+        const favoriteUids = assistants.value.filter(a => a.isFavorite).map(a => a.uid)
+        cookies.set('favoriteAssistants', JSON.stringify(favoriteUids), '30d')
+    }
+
+    function loadFavoritesFromCookies() {
+        const cookie = cookies.get('favoriteAssistants')
+        let favoriteUids = []
+        if (cookie) {
+            try {
+                favoriteUids = JSON.parse(cookie)
+            } catch (e) {
+                favoriteUids = []
+            }
+        }
+        // Set isFavorite for existing assistants
         assistants.value.forEach(a => {
-            if (a.name === assistant.name) {
+            a.isFavorite = favoriteUids.includes(a.uid)
+        })
+    }
+
+    function toggleFavorite(assistant) {
+        assistants.value.forEach(a => {
+            if (a.uid === assistant.uid) {
                 a.isFavorite = !a.isFavorite;
             }
         })
+        saveFavoritesToCookies()
     }
+
+    onMounted(() => {
+        loadFavoritesFromCookies()
+    })
 </script>
 <template>
 
@@ -52,7 +83,7 @@
         </template>
 
         <template v-if="nonFavoriteAssistants.length > 0">
-            <div :class="['header', 'margin-top']">Assistenter</div>
+            <div :class="['header', 'margin-top']">{{ favoriteAssistants.length > 0 ? 'Flere ' : '' }}Assistenter</div>
             <div class="gpt-list">
                 <router-link v-for="assistant in nonFavoriteAssistants" :key="assistant.name" :to="assistant.route">
                     <span>{{ assistant.name }}</span>
