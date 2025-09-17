@@ -16,8 +16,13 @@ const router = createRouter({
     routes: [
         {
             path: '/', 
-            name: "Start",
-            component: Portal
+            redirect: '/portal/broen-gpt'
+        },
+        {
+            path: '/portal/:gpt', 
+            name: "GPTPortal",
+            component: Portal,
+            props: true
         }
     ]
 })

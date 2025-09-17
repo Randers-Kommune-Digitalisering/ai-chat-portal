@@ -36,6 +36,8 @@
 
 html {
     overflow-y: hidden;
+    font-family: "Source Sans", sans-serif;
+    color: rgb(49, 51, 63);
 }
 
 body {
