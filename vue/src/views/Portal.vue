@@ -17,7 +17,7 @@
 <template>
     <div v-if="props.gpt" class="gpt-container">
         <iframe
-            :src="`http://${props.gpt}.data.randers.dk/`"
+            :src="`https://${props.gpt}.data.randers.dk/`"
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"
             v-show="!loading"
