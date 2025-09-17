@@ -100,7 +100,7 @@
     </div>
 
     <div class="toggleSidebarButton" @click="sidebarVisible = !sidebarVisible">
-        <i class="fa-solid fa-bars"></i>
+        <i :class="['fa-solid', sidebarVisible ? 'fa-chevron-left' : 'fa-chevron-right']"></i>
     </div>
 
 </template>
