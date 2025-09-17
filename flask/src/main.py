@@ -28,18 +28,14 @@ def create_app():
 app = create_app()
 
 
+@app.route('/assets/<path:path>')
+def static_file(path):
+    return app.send_static_file('assets/' + path)
+
 @app.route('/', defaults={'path': ''})
 @app.route('/<path:path>')
-def serve(path):
-    # If path starts with 'api/', let Flask handle it (do not serve index.html)
-    if path.startswith('api/'):
-        return "Not Found", 404  # Let Flask handle API routes via blueprints
-    # Serve static files if they exist
-    full_path = os.path.join(app.static_folder, path)
-    if path != "" and os.path.exists(full_path):
-        return send_from_directory(app.static_folder, path)
-    # Otherwise, serve index.html for SPA routing
-    return send_from_directory(app.static_folder, 'index.html')
+def index(path):
+    return app.send_static_file('index.html')
 
 
 if __name__ == '__main__':  # pragma: no cover
