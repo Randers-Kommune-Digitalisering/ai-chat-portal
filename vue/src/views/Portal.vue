@@ -48,4 +48,13 @@
         align-items: center;
         justify-content: center;
     }
+    
+    @media (prefers-color-scheme: dark) {
+        .gpt-container {
+            background-color: #222326;
+        }
+        .loading-overlay {
+            color: #EEE;
+        }
+    }
 </style>
