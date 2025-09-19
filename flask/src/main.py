@@ -10,7 +10,7 @@ set_logging_configuration()
 
 
 def create_app():
-    app = Flask(__name__, static_folder='dist', static_url_path='/')
+    app = Flask(__name__, static_folder='dist')
     health = HealthCheck()
     app.add_url_rule('/healthz', 'healthcheck', view_func=lambda: health.run())
     app.add_url_rule('/metrics', 'metrics', view_func=generate_latest)
