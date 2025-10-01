@@ -255,6 +255,9 @@
         border-color: rgba(255,255,255,0.08);
         color: #eee;
     }
+    .toggleSidebarButton:hover {
+        background-color: #3a3a3f;
+    }
 }
 
 main
