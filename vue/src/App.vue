@@ -14,7 +14,7 @@
             uid: 'randers-gpt',
             name: 'Randers-GPT',
             tooltip: 'Få hjælp til generelle forespørgsler og spørgsmål med Randers-GPT. Assistenten har adgang til at søge på internettet.',
-            route: '/portal/randers-gpt',
+            route: '/portal/randers-gpt2',
             isFavorite: false
         },
         {
