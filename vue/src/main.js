@@ -16,7 +16,7 @@ const router = createRouter({
     routes: [
         {
             path: '/', 
-            redirect: '/portal/randers-gpt3'
+            redirect: '/portal/randers-gpt'
         },
         {
             path: '/portal/:gpt', 
