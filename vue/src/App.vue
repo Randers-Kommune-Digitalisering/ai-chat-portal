@@ -1,44 +1,17 @@
 <script setup>
 
+
     import { ref, computed, onMounted } from 'vue'
     import { useCookies } from 'vue3-cookies'
-
     import RandersLogo from '@/components/Randers-logo.vue'
+    import gpts from './gpts.json'
 
     const { cookies } = useCookies()
     const currentGPT = ref(null)
     const sidebarVisible = ref(true)
 
-    const assistants = ref([
-        {
-            uid: 'randers-gpt',
-            name: 'Randers-GPT',
-            tooltip: 'Få hjælp til generelle forespørgsler og spørgsmål med Randers-GPT. Assistenten har adgang til at søge på internettet.',
-            route: '/portal/randers-gpt',
-            isFavorite: false
-        },
-        {
-            uid: 'broen-gpt',
-            name: 'Broen-GPT',
-            tooltip: 'Find information fra Broen, og få svar på dine spørgsmål med Broen-GPT. Har adgang til Randers Kommune\'s intranet, Broen.',
-            route: '/portal/broen-gpt',
-            isFavorite: false
-        },
-        {
-            uid: 'indkob-gpt',
-            name: 'Indkøbsregler-GPT',
-            tooltip: 'Få svar på dine spørgsmål omkring indkøb i Randers Kommune med Indkøbsregler-GPT.',
-            route: '/portal/indkob-gpt',
-            isFavorite: false
-        },
-        {
-            uid: 'fremtidens-randers',
-            name: 'Fremtidens-GPT',
-            tooltip: 'Få svar på dine spørgsmål omkring forandringsprojektet `Fremtidens Randers` med Fremtidens-GPT.',
-            route: '/portal/fremtidens-randers',
-            isFavorite: false
-        }
-    ])
+    // Assistants loaded from gpts.json
+    const assistants = ref(gpts.map(gpt => ({ ...gpt })));
 
     const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite))
     const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite))
