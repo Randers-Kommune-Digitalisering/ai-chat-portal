@@ -4,15 +4,10 @@ import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 import App from './App.vue'
-
+import Portal from './views/Portal.vue'
 import gpts from './gpts.json'
 
-// Import af views til routing
-
-import Portal from './views/Portal.vue'
-
-// Opsætning af URL routing
-
+// URL routing
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -28,7 +23,6 @@ const router = createRouter({
         }
     ]
 })
-
 
 // Allowed GPTs loaded from gpts.json
 const allowedGpts = gpts.map(gpt => gpt.uid);

@@ -1,16 +1,16 @@
 [
   {
     "uid": "randers-gpt",
-    "name": "Web chat",
-    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Web chat. Assistenten har adgang til at søge på internettet.",
+    "name": "Webchat",
+    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Webchat. Assistenten har adgang til at søge på internettet.",
     "route": "/portal/randers-gpt",
     "isFavorite": false,
     "isSticky": true
   },  
   {
     "uid": "randers-lokal-gpt",
-    "name": "Lokal chat",
-    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Lokal chat. Assistenten har ikke adgang til internettet.",
+    "name": "Lokal Chat",
+    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Lokal Chat. Assistenten har ikke adgang til internettet.",
     "route": "/portal/randers-lokal-gpt",
     "isFavorite": false,
     "isSticky": true
