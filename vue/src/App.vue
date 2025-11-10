@@ -13,8 +13,9 @@
     // Assistants loaded from gpts.json
     const assistants = ref(gpts.map(gpt => ({ ...gpt })));
 
-    const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite))
-    const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite))
+    const stickyAssistants = computed(() => assistants.value.filter(a => a.isSticky))
+    const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite && !a.isSticky))
+    const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite && !a.isSticky))
 
     function saveFavoritesToCookies() {
         const favoriteUids = assistants.value.filter(a => a.isFavorite).map(a => a.uid)
@@ -57,6 +58,16 @@
         <div class="logo">
             <RandersLogo width="200" height="30" />
         </div>
+
+        <template v-if="stickyAssistants.length > 0">
+            <div class="header margin-top">Randers AI</div>
+            <div class="gpt-list stickies">
+                <router-link v-for="assistant in stickyAssistants" :key="assistant.name" :to="assistant.route">
+                    <span>{{ assistant.name }}</span>
+                    <div class="tooltip">{{ assistant.tooltip }}</div>
+                </router-link>
+            </div>
+        </template>
         
         <template v-if="favoriteAssistants.length > 0">
             <div class="header margin-top">Favoritter</div>
