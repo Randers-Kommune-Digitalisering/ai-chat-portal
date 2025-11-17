@@ -60,7 +60,7 @@
         </div>
 
         <template v-if="stickyAssistants.length > 0">
-            <div class="header margin-top">Randers AI</div>
+            <div class="no-header"></div>
             <div class="gpt-list stickies">
                 <router-link v-for="assistant in stickyAssistants" :key="assistant.name" :to="assistant.route">
                     <span>{{ assistant.name }}</span>
@@ -128,6 +128,11 @@
 .sidebar.hidden {
     transform: translateX(-100%);
 }
+    .sidebar .no-header {
+        margin-top: 0.6rem;
+        width: 100%;
+        border-bottom: 1px dashed #eee;
+    }
     .sidebar .header {
         font-size: 1rem;
         font-weight: 600;
@@ -239,7 +244,7 @@
         border-right: 1px solid rgba(255,255,255,0.08);
         color: #eee;
     }
-    .sidebar .header {
+    .sidebar .header, .sidebar .no-header {
         border-bottom: 1px dashed rgba(255,255,255,0.08);
     }
         .gpt-list a.router-link-active {

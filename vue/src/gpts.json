@@ -1,17 +1,9 @@
 [
   {
     "uid": "randers-gpt",
-    "name": "Webchat",
-    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Webchat. Assistenten har adgang til at søge på internettet.",
+    "name": "Randers AI",
+    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Randers AI. Assistenten har adgang til at søge på internettet.",
     "route": "/portal/randers-gpt",
-    "isFavorite": false,
-    "isSticky": true
-  },  
-  {
-    "uid": "randers-lokal-gpt",
-    "name": "Lokal Chat",
-    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Lokal Chat. Assistenten har ikke adgang til internettet.",
-    "route": "/portal/randers-lokal-gpt",
     "isFavorite": false,
     "isSticky": true
   },
