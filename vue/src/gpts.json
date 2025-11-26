@@ -9,24 +9,24 @@
   },
   {
     "uid": "broen-gpt",
-    "name": "Broen-GPT",
-    "tooltip": "Find information fra Broen, og få svar på dine spørgsmål med Broen-GPT. Har adgang til Randers Kommune's intranet, Broen.",
+    "name": "Broen",
+    "tooltip": "Find information fra Broen, og få svar på dine spørgsmål med Broens assistent. Har adgang til Randers Kommune's intranet, Broen.",
     "route": "/portal/broen-gpt",
     "isFavorite": false,
     "isSticky": false
   },
   {
     "uid": "indkob-gpt",
-    "name": "Indkøbsregler-GPT",
-    "tooltip": "Få svar på dine spørgsmål omkring indkøb i Randers Kommune med Indkøbsregler-GPT.",
+    "name": "Indkøbsregler",
+    "tooltip": "Få svar på dine spørgsmål omkring indkøb i Randers Kommune med denne assistent.",
     "route": "/portal/indkob-gpt",
     "isFavorite": false,
     "isSticky": false
   },
   {
     "uid": "fremtidens-randers",
-    "name": "Fremtidens-GPT",
-    "tooltip": "Få svar på dine spørgsmål omkring forandringsprojektet `Fremtidens Randers` med Fremtidens-GPT.",
+    "name": "Fremtiden Randers",
+    "tooltip": "Få svar på dine spørgsmål omkring forandringsprojektet `Fremtidens Randers` med denne assistent.",
     "route": "/portal/fremtidens-randers",
     "isFavorite": false,
     "isSticky": false
