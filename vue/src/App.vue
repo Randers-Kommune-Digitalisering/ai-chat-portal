@@ -56,7 +56,8 @@
     <div :class="['sidebar', { 'hidden': !sidebarVisible }]" >
 
         <div class="logo">
-            <RandersLogo width="200" height="30" />
+            <RandersLogo />
+            <span>Randers AI</span>
         </div>
 
         <template v-if="stickyAssistants.length > 0">
@@ -143,6 +144,16 @@
     }
     .sidebar .header.margin-top {
         margin-top: 2.6rem;
+    }
+    .sidebar .logo {
+        width: 100%;
+        padding-left: 2rem;
+        margin-bottom: 0.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 1.5rem;
+        font-size: 2rem;
     }
     .gpt-list {
         display: flex;

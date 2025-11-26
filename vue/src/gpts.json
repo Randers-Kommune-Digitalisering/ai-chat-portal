@@ -1,8 +1,8 @@
 [
   {
     "uid": "randers-gpt",
-    "name": "Randers AI",
-    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Randers AI. Assistenten har adgang til at søge på internettet.",
+    "name": "Generel chat",
+    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Randers AI - Generel chat. Har adgang til at søge på internettet.",
     "route": "/portal/randers-gpt",
     "isFavorite": false,
     "isSticky": true
