@@ -49,6 +49,12 @@
 
     onMounted(() => {
         loadFavoritesFromCookies()
+        if (window.innerWidth < 850) 
+            sidebarVisible.value = false
+        
+        window.addEventListener('resize', () => {
+            sidebarVisible.value = window.innerWidth >= 850
+        })
     })
 </script>
 <template>
@@ -220,11 +226,17 @@
     min-height: 100dvh;
     border-left: 0rem;
     border-right: 0rem;
-    padding-left: 25rem;
     transition: padding-left 0.4s ease-in-out;
 }
-.sidebar.hidden + .content {
-    padding-left: 0;
+@media screen and (min-width: 53.125rem) /* 850px or 85rem using 16 px conversion */
+{
+    .content
+    {
+        padding-left: 25rem;
+    }
+    .sidebar.hidden + .content {
+        padding-left: 0;
+    }
 }
 
 .toggleSidebarButton {
@@ -278,18 +290,5 @@ main
 {
     /* Add padding for header */
     padding-top: 6rem;
-}
-/* Tablet or desktop */
-@media screen and (min-width: 53.125rem) /* 850px or 85rem using 16 px conversion */
-{
-    /* .content
-    {
-    } */
-}
-@media screen and (min-width: 80rem)
-{
-    /* main
-    {
-    } */
 }
 </style>
