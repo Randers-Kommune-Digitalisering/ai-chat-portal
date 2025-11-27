@@ -25,7 +25,7 @@
   },
   {
     "uid": "fremtidens-randers",
-    "name": "Fremtiden Randers",
+    "name": "Fremtidens Randers",
     "tooltip": "Få svar på dine spørgsmål omkring forandringsprojektet `Fremtidens Randers` med denne assistent.",
     "route": "/portal/fremtidens-randers",
     "isFavorite": false,
