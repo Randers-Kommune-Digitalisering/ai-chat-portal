@@ -16,14 +16,6 @@
     "isSticky": false
   },
   {
-    "uid": "indkob-gpt",
-    "name": "Indkøbsregler",
-    "tooltip": "Få svar på dine spørgsmål omkring indkøb i Randers Kommune med denne assistent.",
-    "route": "/portal/indkob-gpt",
-    "isFavorite": false,
-    "isSticky": false
-  },
-  {
     "uid": "fremtidens-randers",
     "name": "Fremtidens Randers",
     "tooltip": "Få svar på dine spørgsmål omkring forandringsprojektet `Fremtidens Randers` med denne assistent.",
