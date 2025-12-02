@@ -5,7 +5,7 @@
     const props = defineProps({
         gpt: {
             type: String,
-            default: 'broen-gpt'
+            default: 'randers-gpt'
         }
     })
 

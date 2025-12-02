@@ -75,7 +75,7 @@
                 </router-link>
             </div>
         </template>
-        
+
         <template v-if="favoriteAssistants.length > 0">
             <div class="header margin-top">Favoritter</div>
             <div class="gpt-list favorites">
@@ -98,6 +98,10 @@
             </div>
         </template>
     
+    </div><!-- /sidebar -->
+    
+    <div class="infobar">
+        Test af infobar
     </div>
 
     <div class="content">
@@ -226,16 +230,20 @@
     min-height: 100dvh;
     border-left: 0rem;
     border-right: 0rem;
-    transition: padding-left 0.4s ease-in-out;
+    transition: padding-left 0.4s ease-in-out, padding-right 0.4s ease-in-out;
 }
 @media screen and (min-width: 53.125rem) /* 850px or 85rem using 16 px conversion */
 {
     .content
     {
         padding-left: 25rem;
+        padding-right: 50rem;
     }
-    .sidebar.hidden + .content {
+    .sidebar.hidden ~ .content {
         padding-left: 0;
+    }
+    .infobar.hidden ~ .content {
+        padding-right: 0;
     }
 }
 
@@ -261,11 +269,41 @@
     left: 0rem;
 }
 
+
+
+.infobar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 50rem;
+
+    background-color: #FEFCF7;
+    border-right: 1px solid #eee;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 1.2rem;
+    color: rgb(49, 51, 63);
+    transition: transform 0.4s ease-in-out;
+    z-index: 1;
+}
+.infobar.hidden {
+    transform: translateX(100%);
+}
+
+
 @media (prefers-color-scheme: dark) {
-    .sidebar {
+    .sidebar, .infobar {
         background-color: #252629;
-        border-right: 1px solid rgba(255,255,255,0.08);
         color: #eee;
+    }
+    .sidebar {
+        border-right: 1px solid rgba(255,255,255,0.08);
+    }
+    .infobar {
+        border-left: 1px solid rgba(255,255,255,0.08);
     }
     .sidebar .header, .sidebar .no-header {
         border-bottom: 1px dashed rgba(255,255,255,0.08);
@@ -285,10 +323,9 @@
         background-color: #3a3a3f;
     }
 }
-
-main
+/* main
 {
-    /* Add padding for header */
+    /* Add padding for header 
     padding-top: 6rem;
-}
+} */
 </style>
