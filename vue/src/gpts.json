@@ -1,7 +1,7 @@
 [
   {
     "uid": "randers-gpt",
-    "name": "Generel chat",
+    "name": "Chat",
     "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Randers AI - Generel chat. Har adgang til at søge på internettet.",
     "route": "/portal/randers-gpt",
     "isFavorite": false,
@@ -12,14 +12,6 @@
     "name": "Broen",
     "tooltip": "Find information fra Broen, og få svar på dine spørgsmål med Broens assistent. Har adgang til Randers Kommune's intranet, Broen.",
     "route": "/portal/broen-gpt",
-    "isFavorite": false,
-    "isSticky": false
-  },
-  {
-    "uid": "fremtidens-randers",
-    "name": "Fremtidens Randers",
-    "tooltip": "Få svar på dine spørgsmål omkring forandringsprojektet `Fremtidens Randers` med denne assistent.",
-    "route": "/portal/fremtidens-randers",
     "isFavorite": false,
     "isSticky": false
   }
