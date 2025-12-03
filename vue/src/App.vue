@@ -331,7 +331,6 @@
         font-size: 2rem;
         padding: 1.15rem 2rem;
         border-bottom: 0.1rem dashed #e2e2e2;
-        color: #31333f;
         font-weight: 300;
         font-family: 'Roboto', sans-serif;
     }
@@ -444,7 +443,7 @@
     }
     :deep(.infobar-markdown h1), :deep(.infobar-markdown h2), :deep(.infobar-markdown h3), :deep(.infobar-markdown h4), :deep(.infobar-markdown h5), :deep(.infobar-markdown h6) {
         color: #eee;
-        border-top: 0.1rem solid #525252;
+        border-top-color: #525252;
     }
     :deep(.infobar-markdown  blockquote), :deep(.infobar-markdown em) {
         color: #bbbbbb;
