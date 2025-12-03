@@ -103,7 +103,7 @@
             <a href="#" @click="infobarVisible = !infobarVisible" :class="{'selected': infobarVisible}">
                 <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
             </a>
-            <a href="#" >
+            <a href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/" target="_blank" rel="noopener">
                 <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
             </a>
         </div>
