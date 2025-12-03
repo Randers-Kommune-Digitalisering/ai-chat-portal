@@ -1,11 +1,11 @@
-import './assets/main.css'
+import '@/assets/main.css'
 
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
-import App from './App.vue'
-import Portal from './views/Portal.vue'
-import gpts from './gpts.json'
+import App from '@/App.vue'
+import Portal from '@/views/Portal.vue'
+import gpts from '@/assets/gpts.json'
 
 // URL routing
 const router = createRouter({

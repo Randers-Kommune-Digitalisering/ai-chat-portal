@@ -1,19 +1,18 @@
 <script setup>
-
-
     import { ref, computed, onMounted } from 'vue'
     import { useCookies } from 'vue3-cookies'
+    import { marked } from 'marked'
     import RandersLogo from '@/components/Randers-logo.vue'
-    import gpts from './gpts.json'
+    import gpts from '@/assets/gpts.json'
+    import promptGuide from '@/assets/prompt_guide.md?raw'
 
     const { cookies } = useCookies()
     const currentGPT = ref(null)
     const sidebarVisible = ref(true)
-    const infobarVisible = ref(false)
+    const infobarVisible = ref(true)
 
     // Assistants loaded from gpts.json
     const assistants = ref(gpts.map(gpt => ({ ...gpt })));
-
     const stickyAssistants = computed(() => assistants.value.filter(a => a.isSticky))
     const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite && !a.isSticky))
     const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite && !a.isSticky))
@@ -105,14 +104,15 @@
                 <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
             </a>
             <a href="#" >
-                <span><i class="fa-solid fa-book"></i> Retningslinjer for brug</span>
+                <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
             </a>
         </div>
     
     </div><!-- /sidebar -->
     
-    <div :class="['infobar', { 'hidden': !infobarVisible }]" >
-        Test af infobar
+    <div :class="['infobar', { 'hidden': !infobarVisible }]">
+        <div class="header">Guide til prompting</div>
+        <div class="infobar-markdown" v-html="marked(promptGuide)"></div>
     </div>
 
     <div class="content">
@@ -217,7 +217,8 @@
         .menuItem-list a.selected {
             background-color: #0000000a;
         }
-        .menuItem-list a > span > i {
+        .menuItem-list span > i {
+            width: 1.6rem;
             margin-right: 0.5rem;
             font-size: 0.8em;
             opacity: 0.6;
@@ -262,7 +263,7 @@
     .content
     {
         padding-left: 25rem;
-        padding-right: 50rem;
+        padding-right: 60rem;
     }
     .sidebar.hidden ~ .content {
         padding-left: 0;
@@ -299,16 +300,18 @@
     top: 0;
     bottom: 0;
     right: 0;
-    width: 50rem;
+    width: 60rem;
     max-width: 100%;
 
     background-color: #FAF9F3; /* FEFCF7 */
     border-left: 1px solid #eee;
+    font-size: 1.5rem;
+    
+    font-family: "Source Sans", sans-serif;
+    font-weight: 300;
 
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding-top: 1.2rem;
     color: rgb(49, 51, 63);
     transition: transform 0.4s ease-in-out;
     z-index: 1;
@@ -316,6 +319,64 @@
 .infobar.hidden {
     transform: translateX(100%);
 }
+    .infobar .header {
+        font-size: 2rem;
+        padding: 1.15rem 2rem;
+        border-bottom: 0.1rem dashed #525252;
+    }
+    /* Style markdown content rendered by marked() in infobar */
+    .infobar-markdown {
+        padding-top: 1.5rem;
+        padding-bottom: 1.2rem;
+        padding-left: 2rem;
+        padding-right: 2rem;
+        overflow-y: auto;
+        color: #dedede;
+    }
+    :deep(.infobar-markdown h1, .infobar-markdown h2, .infobar-markdown h3, .infobar-markdown h4, .infobar-markdown h5, .infobar-markdown h6) {
+        padding-top: 1.5rem;
+        margin-bottom: 2rem;
+        color: #eee;
+        font-family: 'Roboto', sans-serif;
+        letter-spacing: .1rem;
+        border-top: 0.1rem solid #525252;
+    }
+    :deep(.infobar-markdown h1) {
+        font-size: 2.6rem;
+    }
+    :deep(.infobar-markdown h2) {
+        margin-top: 2.5rem;
+        font-size: 2.2rem;
+        font-weight: 600;
+    }
+    :deep(.infobar-markdown h3) {
+        font-size: 1.8rem;
+        font-weight: 500;
+        letter-spacing: .05rem;
+    }
+    :deep(.infobar-markdown li) {
+        margin-bottom: 0.5rem;
+    }
+    :deep(.infobar-markdown li > *) {
+        display: inline;
+    }
+    :deep(.infobar-markdown p) {
+        margin-bottom: 1.5rem;
+    }
+    :deep(.infobar-markdown em) {
+        color: #bbbbbb;
+    }
+    :deep(.infobar-markdown code, blockquote) {
+        background-color: #333333;
+        margin: 0;
+    }
+    :deep(.infobar-markdown  blockquote) {
+        border-left-color: #525252 !important;
+        color: #bbbbbb;
+    }
+    :deep(blockquote p:last-child) {
+        margin-bottom: 0;
+    }
 
 
 @media (prefers-color-scheme: dark) {
