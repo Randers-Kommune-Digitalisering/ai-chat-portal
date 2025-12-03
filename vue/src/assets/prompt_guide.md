@@ -20,7 +20,7 @@ En velkendt og effektiv struktur er:
 **Rolle  → Opgave → Kontekst →
 Begrænsninger → Formatering**
 
-## 1. Role (Rolle)
+## 1. Rolle
 
 Definér, hvem AI skal være for at matche din opgave. Rollen styrer tone,
 stil og perspektiv.

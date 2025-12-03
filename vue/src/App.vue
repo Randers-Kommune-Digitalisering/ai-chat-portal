@@ -330,7 +330,7 @@
     .infobar .header {
         font-size: 2rem;
         padding: 1.15rem 2rem;
-        border-bottom: 0.1rem dashed #525252;
+        border-bottom: 0.1rem dashed #e2e2e2;
     }
     .infobar .header i {
         float: right;
@@ -350,16 +350,16 @@
         padding-left: 2rem;
         padding-right: 2rem;
         overflow-y: auto;
-        color: #dedede;
+        color: #575757;
     }
     :deep(.infobar-markdown h1, .infobar-markdown h2, .infobar-markdown h3, .infobar-markdown h4, .infobar-markdown h5, .infobar-markdown h6) {
         padding-top: 1.5rem;
         margin-top: 2rem;
         margin-bottom: 2rem;
-        color: #eee;
+        color: #31333f;
         font-family: 'Roboto', sans-serif;
         letter-spacing: .1rem;
-        border-top: 0.1rem solid #525252;
+        border-top: 0.1rem solid #e2e2e2;
     }
     :deep(.infobar-markdown h1) {
         font-size: 2.6rem;
@@ -385,15 +385,15 @@
         margin-bottom: 1.5rem;
     }
     :deep(.infobar-markdown em) {
-        color: #bbbbbb;
+        color: #666666;
     }
     :deep(.infobar-markdown code, blockquote) {
         background-color: #333333;
         margin: 0;
     }
     :deep(.infobar-markdown  blockquote) {
-        border-left-color: #525252 !important;
-        color: #bbbbbb;
+        border-left-color: #bbbbbb;
+        color: #666666;
     }
     :deep(blockquote p:last-child) {
         margin-bottom: 0;
@@ -432,6 +432,20 @@
     }
     .toggleSidebarButton:hover {
         background-color: #3a3a3f;
+    }
+    .infobar-markdown {
+        color: #dedede;
+    }
+    .infobar .header {
+        border-bottom: 0.1rem dashed #525252;
+    }
+    :deep(.infobar-markdown h1, .infobar-markdown h2, .infobar-markdown h3, .infobar-markdown h4, .infobar-markdown h5, .infobar-markdown h6) {
+        color: #eee;
+        border-top: 0.1rem solid #525252;
+    }
+    :deep(.infobar-markdown  blockquote, .infobar-markdown em) {
+        color: #bbbbbb;
+        border-left-color: #525252;
     }
 }
 /* main
