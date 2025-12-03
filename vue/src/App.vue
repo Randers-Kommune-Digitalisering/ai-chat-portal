@@ -111,7 +111,9 @@
     </div><!-- /sidebar -->
     
     <div :class="['infobar', { 'hidden': !infobarVisible }]">
-        <div class="header">Guide til prompting</div>
+        <div class="header">Guide til prompting
+            <i class="fa-solid fa-square-xmark" @click="infobarVisible = false"></i>
+        </div>
         <div class="infobar-markdown" v-html="marked(promptGuide)"></div>
     </div>
 
@@ -263,10 +265,16 @@
     .content
     {
         padding-left: 25rem;
-        padding-right: 60rem;
     }
     .sidebar.hidden ~ .content {
         padding-left: 0;
+    }
+}
+@media screen and (min-width: 90rem) /* 1440px or 90rem using 16 px conversion */
+{
+    .content
+    {
+        padding-right: 60rem;
     }
     .infobar.hidden ~ .content {
         padding-right: 0;
@@ -324,6 +332,17 @@
         padding: 1.15rem 2rem;
         border-bottom: 0.1rem dashed #525252;
     }
+    .infobar .header i {
+        float: right;
+        cursor: pointer;
+        font-size: 2.2rem;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+        transform: translateY(0.6rem);
+    }
+    .infobar .header i:hover {
+        opacity: 1.0;
+    }
     /* Style markdown content rendered by marked() in infobar */
     .infobar-markdown {
         padding-top: 1.5rem;
@@ -335,6 +354,7 @@
     }
     :deep(.infobar-markdown h1, .infobar-markdown h2, .infobar-markdown h3, .infobar-markdown h4, .infobar-markdown h5, .infobar-markdown h6) {
         padding-top: 1.5rem;
+        margin-top: 2rem;
         margin-bottom: 2rem;
         color: #eee;
         font-family: 'Roboto', sans-serif;
@@ -343,6 +363,7 @@
     }
     :deep(.infobar-markdown h1) {
         font-size: 2.6rem;
+        margin-bottom: 2.5rem;
     }
     :deep(.infobar-markdown h2) {
         margin-top: 2.5rem;

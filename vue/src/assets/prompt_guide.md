@@ -15,8 +15,10 @@ mulige svar og resultatet bliver ofte generisk eller irrelevant. Jo mere
 præcist du indsnævrer rummet med kontekst og krav, desto bedre bliver
 output.
 
-En velkendt og effektiv struktur er: *Role → Task → Context →
-Constraints → Output format*
+En velkendt og effektiv struktur er:
+
+**Rolle  → Opgave → Kontekst →
+Begrænsninger → Formatering**
 
 ## 1. Role (Rolle)
 
@@ -30,7 +32,7 @@ stil og perspektiv.
 > Du er en kommunikationskonsulent med erfaring i den offentlige
     sektor.
 
-## 2. Task (Opgave)
+## 2. Opgave
 
 Beskriv klart, hvad AI skal gøre. Opgaven skal være konkret og
 målrettet, så AI forstår præcis, hvad der skal leveres.
@@ -42,7 +44,7 @@ målrettet, så AI forstår præcis, hvad der skal leveres.
 > Udarbejd et udkast til et internt nyhedsbrev om kommunalvalget i
     Randers Kommune.
 
-## 3. Context (Kontekst)
+## 3. Kontekst
 
 Tilføj baggrund og detaljer, der gør opgaven entydig. Jo mere kontekst,
 desto bedre output. Hvis du har mange detaljer, kan du strukturere dem i
@@ -56,7 +58,7 @@ punktform.
 > Nyhedsbrevet skal sendes til alle administrative medarbejdere i
     kommunen og fokusere på den nye borgmester fra SF.
 
-## 4. Constraints (Begrænsninger)
+## 4. Begrænsninger
 
 Angiv krav til længde, tone, stil eller indhold. Tone er et stærkt greb
 til at styre sproget: humoristisk, formel, venlig, professionel. Vælg
@@ -69,7 +71,7 @@ det der passer til situationen.
 
 > Brug en venlig og informativ tone
 
-## 5. Output format
+## 5. Formatering
 
 Fortæl AI, hvordan svaret skal præsenteres. Det sikrer brugbarhed og
 struktur.
@@ -114,7 +116,7 @@ med en grundprompt og justerer output i trin baseret på feedback og nye
 behov. Det er især nyttigt ved komplekse opgaver eller når du ikke
 kender alle detaljer fra starten.
 
-## Step 1: Start simpelt
+## Trin 1: Start simpelt
 
 **Prompt:**
 > Lav et kort udkast til en mail om lønforhandlinger.
@@ -131,7 +133,7 @@ kender alle detaljer fra starten.
 > Venlig hilsen\
 > \[Dit navn\]
 
-## Step 2: Tilføj fokus
+## Trin 2: Tilføj fokus
 
 **Prompt:**
 > Fokuser på mit seneste arbejde med kommunalvalget.
@@ -150,7 +152,7 @@ kender alle detaljer fra starten.
 > Venlig hilsen\
 > \[Dit navn\]
 
-## Step 3: Udvid med detaljer
+## Trin 3: Udvid med detaljer
 
 **Prompt:**
 > Tilføj mine ansvarsområder indenfor nyhedsbreve og Intranettet.
@@ -171,7 +173,7 @@ kender alle detaljer fra starten.
 > Venlig hilsen\
 > \[Dit navn\]
 
-## Step 4: Juster tonen
+## Trin 4: Juster tonen
 
 **Prompt:**
 "*Gør tonen lidt mere humoristisk.*"
