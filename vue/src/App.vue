@@ -9,7 +9,7 @@
     const { cookies } = useCookies()
     const currentGPT = ref(null)
     const sidebarVisible = ref(true)
-    const infobarVisible = ref(true)
+    const infobarVisible = ref(false)
 
     // Assistants loaded from gpts.json
     const assistants = ref(gpts.map(gpt => ({ ...gpt })));
@@ -331,6 +331,9 @@
         font-size: 2rem;
         padding: 1.15rem 2rem;
         border-bottom: 0.1rem dashed #e2e2e2;
+        color: #31333f;
+        font-weight: 300;
+        font-family: 'Roboto', sans-serif;
     }
     .infobar .header i {
         float: right;
@@ -352,18 +355,18 @@
         overflow-y: auto;
         color: #575757;
     }
-    :deep(.infobar-markdown h1, .infobar-markdown h2, .infobar-markdown h3, .infobar-markdown h4, .infobar-markdown h5, .infobar-markdown h6) {
-        padding-top: 1.5rem;
+    :deep(.infobar-markdown h1), :deep(.infobar-markdown h2), :deep(.infobar-markdown h3), :deep(.infobar-markdown h4), :deep(.infobar-markdown h5), :deep(.infobar-markdown h6) {
         margin-top: 2rem;
         margin-bottom: 2rem;
-        color: #31333f;
-        font-family: 'Roboto', sans-serif;
-        letter-spacing: .1rem;
-        border-top: 0.1rem solid #e2e2e2;
     }
     :deep(.infobar-markdown h1) {
+        padding-top: 1.5rem;
         font-size: 2.6rem;
         margin-bottom: 2.5rem;
+        border-top: 0.1rem solid #e2e2e2;
+        letter-spacing: .1rem;
+        font-family: 'Roboto', sans-serif;
+        color: #31333f;
     }
     :deep(.infobar-markdown h2) {
         margin-top: 2.5rem;
@@ -439,11 +442,11 @@
     .infobar .header {
         border-bottom: 0.1rem dashed #525252;
     }
-    :deep(.infobar-markdown h1, .infobar-markdown h2, .infobar-markdown h3, .infobar-markdown h4, .infobar-markdown h5, .infobar-markdown h6) {
+    :deep(.infobar-markdown h1), :deep(.infobar-markdown h2), :deep(.infobar-markdown h3), :deep(.infobar-markdown h4), :deep(.infobar-markdown h5), :deep(.infobar-markdown h6) {
         color: #eee;
         border-top: 0.1rem solid #525252;
     }
-    :deep(.infobar-markdown  blockquote, .infobar-markdown em) {
+    :deep(.infobar-markdown  blockquote), :deep(.infobar-markdown em) {
         color: #bbbbbb;
         border-left-color: #525252;
     }
