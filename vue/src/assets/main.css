@@ -9,26 +9,9 @@
 
 /* Base CSS changes */
 
-:root {
-    --color-bg: #f0f5f3;
-    --color-bg-light: #fbfbfb;
+/* :root {
 
-    --color-text: #444d54;
-    --color-text-dark: #373d43;
-
-    --color-green: rgb(35, 176, 106);
-    --color-green-light: rgb(99, 181, 140);
-    --color-red: rgb(179, 38, 38);
-    --color-red-light: rgb(187, 73, 73);
-    --color-blue: rgb(27, 153, 207);
-    --color-blue-light: rgb(84, 170, 206);
-    --color-orange: rgb(208, 140, 21);
-    --color-orange-light: rgb(215, 160, 65);
-    --color-white: rgb(248, 248, 248);
-
-    --color-border: #dddddd;
-    --color-border-dark: #c5c5c5;
-}
+} */
 
 * {
     box-sizing: border-box;
@@ -42,6 +25,13 @@ html {
 
 body {
     margin: 0;
+    background-color: #FFFEFA;
+}
+@media (prefers-color-scheme: dark) {
+    body {
+        background-color: #222326;
+        color: #e0e0e0;
+    }
 }
 
 #app {
