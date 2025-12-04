@@ -58,6 +58,12 @@
     })
 
     // Collapsible animation logic
+    var renderer = new marked.Renderer();
+    renderer.link = function(href, title, text) {
+        var link = marked.Renderer.prototype.link.call(this, href, title, text)
+        return link.replace("<a","<a target='_blank' ")
+    }
+    marked.setOptions({ renderer: renderer })
     function renderMarkdownContent(mdText) {
         const tokens = marked.lexer(mdText)
         let html = ''
@@ -67,7 +73,7 @@
             const token = tokens[i]
             if (token.type === 'heading' && token.depth === 1) {
                 if (insideDiv) {
-                    html += '</div>'
+                    html += '<div class="collapse-section-button"><i class="fa-solid fa-chevron-up"></i> Skjul sektionen <i class="fa-solid fa-chevron-up"></i></div></div>'
                     insideDiv = false
                 }
                 // Add data-section-index for JS targeting
@@ -136,6 +142,31 @@
                                 section.removeEventListener('transitionend', handler)
                             }
                         })
+                    }
+                }
+
+                // Collapse by collapse-section-button
+                const collapseBtn = section.querySelector('.collapse-section-button')
+                if (collapseBtn) {
+                    collapseBtn.onclick = (e) => {
+                        e.stopPropagation()
+                        if (section.dataset.transitioning === 'true') return
+                        if (section.classList.contains('expanded')) {
+                            section.dataset.transitioning = 'true'
+                            section.style.height = section.scrollHeight + 'px'
+                            section.classList.remove('expanded')
+                            paragraphs.forEach(p => p.classList.remove('clamped'))
+                            setTimeout(() => {
+                                section.style.height = '5rem'
+                            }, 10)
+                            section.addEventListener('transitionend', function handler(ev) {
+                                if (ev.propertyName === 'height') {
+                                    paragraphs.forEach(p => p.classList.add('clamped'))
+                                    section.dataset.transitioning = 'false'
+                                    section.removeEventListener('transitionend', handler)
+                                }
+                            })
+                        }
                     }
                 }
 
@@ -513,14 +544,14 @@
         border-left-color: #bbbbbb;
         color: #666666;
     }
-    :deep(blockquote p:last-child) {
+    :deep(.infobar-markdown blockquote p:last-child) {
         margin-bottom: 0;
     }
     /* Collapsing sections after each h1 */
     :deep(.infobar-markdown h1) {
         cursor: pointer;
     }
-    :deep(div.collapsible-section) {
+    :deep(.infobar-markdown div.collapsible-section) {
         overflow: hidden;
         height: 5rem;
         transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
@@ -547,6 +578,23 @@
         line-clamp: 2; /* Standard property for compatibility */
         -webkit-line-clamp: 2; /* Limit to 2 lines */
         -webkit-box-orient: vertical;
+    }
+    :deep(.infobar-markdown .collapse-section-button) {
+        margin-top: 0.5rem;
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: #555555;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+        transition: color 0.2s;
+    }    
+    :deep(.infobar-markdown .collapse-section-button:hover) {
+        color: #333333;
+    }
+    :deep(.infobar-markdown .collapse-section-button > i) {
+        margin: 0 0.5rem;
+        font-size: 0.8em;
     }
 
 
@@ -597,6 +645,9 @@
     :deep(.infobar-markdown  blockquote), :deep(.infobar-markdown em) {
         color: #bbbbbb;
         border-left-color: #525252;
+    }
+    :deep(.infobar-markdown .collapse-section-button:hover) {
+        color: #bbbbbb;
     }
 }
 /* main
