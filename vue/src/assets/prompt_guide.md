@@ -1,4 +1,4 @@
-At skrive med en AI kan virke enkelt, men kvaliteten af de svar du får, afhænger i høj grad af måden, du kommunikerer med AI'en. Det kaldes prompting. Den fulde guide findes på [broen](https://broen.randers.dk/digitalisering/ai-univers/randers-prompting-guide/).
+At skrive med en AI kan virke enkelt, men kvaliteten af de svar, du får, afhænger i høj grad hvordan du kommunikerer med AI'en. Dette kaldes prompting. Denne guide præsenterer velkendte strategier, som kan forbedre kvaliteten af de svar som AI giver dig. Læs den fulde guide på [Broen](https://broen.randers.dk/digitalisering/ai-univers/randers-prompting-guide/).
 
 # Strategi 1: Framework-strategien
 
