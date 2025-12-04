@@ -5,12 +5,7 @@ Denne guide præsenterer velkendte strategier, som kan forbedre kvaliteten af de
 # Strategi 1: Framework-strategien
 
 Denne strategi handler om at skrive en stærk prompt fra starten ved
-hjælp af en fast struktur. Men hvorfor er struktur vigtig? AI-modeller
-arbejder ikke som mennesker. De genererer svar baseret på sandsynlighed
-og mønstre i data. Hvis din prompt er vag, har AI'en et enormt rum af
-mulige svar og resultatet bliver ofte generisk eller irrelevant. Jo mere
-præcist du indsnævrer rummet med kontekst og krav, desto bedre bliver
-output.
+hjælp af en fast struktur. 
 
 En velkendt og effektiv struktur er:
 
@@ -22,9 +17,7 @@ Begrænsninger → Formatering**
 Definér, hvem AI skal være for at matche din opgave. Rollen styrer tone,
 stil og perspektiv.
 
-### Eksempler:
-
-> Du er en IT-specialist, der arbejder med M365 og Copilot.
+### Eksempel:
 
 > Du er en kommunikationskonsulent med erfaring i den offentlige
     sektor.
@@ -34,9 +27,7 @@ stil og perspektiv.
 Beskriv klart, hvad AI skal gøre. Opgaven skal være konkret og
 målrettet, så AI forstår præcis, hvad der skal leveres.
 
-### Eksempler:
-
-> Lav et talepapir til en præsentation om AI i Randers Kommune.
+### Eksempel:
 
 > Udarbejd et udkast til et internt nyhedsbrev om kommunalvalget i
     Randers Kommune.
@@ -47,10 +38,7 @@ Tilføj baggrund og detaljer, der gør opgaven entydig. Jo mere kontekst,
 desto bedre output. Hvis du har mange detaljer, kan du strukturere dem i
 punktform.
 
-### Eksempler:
-
-> Præsentationen skal bruges til et internt ledermøde om
-    digitalisering i kommunal kontekst og har fokus på data etik.
+### Eksempel:
 
 > Nyhedsbrevet skal sendes til alle administrative medarbejdere i
     kommunen og fokusere på den nye borgmester fra SF.
@@ -61,10 +49,7 @@ Angiv krav til længde, tone, stil eller indhold. Tone er et stærkt greb
 til at styre sproget: humoristisk, formel, venlig, professionel. Vælg
 det der passer til situationen.
 
-### Eksempler:
-
-> Brug en formel og professionel tone og indsæt konkrete eksempler fra
-    Randers Kommune
+### Eksempel:
 
 > Brug en venlig og informativ tone
 
@@ -73,29 +58,12 @@ det der passer til situationen.
 Fortæl AI, hvordan svaret skal præsenteres. Det sikrer brugbarhed og
 struktur.
 
-### Eksempler:
-
-> Besvar med PowerPoint-struktur med slide-titler og korte bullet
-    points under hver titel.
+### Eksempel:
 
 > Besvar med færdig tekst på maks 300 ord med en klar overskrift og
     3 underafsnit (resultater, borgmester, frivillige).
 
 ## Eksempel på samlet prompt
-
-Dårlig prompt:
-
-> Giv mig nogle ideer til overskrifter til mit PowerPoint om AI.
-
-Gode prompt (med struktur):
-
-> Du er en IT-specialist, der arbejder med M365 og Copilot. Lav et
-    talepapir til en præsentation om AI i Randers Kommune.
-    Præsentationen skal bruges til et internt ledermøde om
-    digitalisering i kommunal kontekst og har fokus på data etik. Brug
-    en formel og professionel tone og indsæt konkrete eksempler fra
-    Randers Kommune. Lever som en PowerPoint-struktur med slide-titler
-    og korte bullet points under hver titel.
 
 > Du er en kommunikationskonsulent med erfaring i den offentlige
     sektor. Udarbejd et udkast til et internt nyhedsbrev om
@@ -108,10 +76,7 @@ Gode prompt (med struktur):
 # Strategi 2: Trinvis prompting
 
 Denne strategi handler om processen. I stedet for at skrive én perfekt
-prompt fra starten, arbejder du med AI i flere iterationer. Du starter
-med en grundprompt og justerer output i trin baseret på feedback og nye
-behov. Det er især nyttigt ved komplekse opgaver eller når du ikke
-kender alle detaljer fra starten.
+prompt fra starten, arbejder du med AI i flere iterationer.
 
 ## Trin 1: Start simpelt
 
@@ -201,12 +166,6 @@ kan bruge som reference til at skabe output i samme stil eller format.
 Det er en effektiv metode, når du vil have AI til at skrive i din egen
 tone, struktur eller følge en bestemt standard.
 
-AI-modeller lærer mønstre fra eksempler. Når du giver et konkret
-eksempel, reducerer du risikoen for generiske svar og får et resultat,
-der ligger tættere på din ønskede stil. Nedenfor er de mest brugte
-eksempelbaseret prompting metoder One-Shot prompting og Few-shot
-Prompting
-
 ## One-shot prompting
 
 Her giver du ét eksempel.
@@ -214,13 +173,7 @@ Her giver du ét eksempel.
 **Prompt:**
 > Skriv en kort mail til min kollega om deres manglende svar på
 > mødeindkaldelsen. Her er et eksempel på, hvordan jeg typisk skriver
-> sådan en mail:
-> 
-> Hej \[Navn\],\
-> Jeg vil lige høre, om du har haft tid til at kigge på mødeindkaldelsen?\
-> Giv endelig besked, hvis der er noget, du er i tvivl om.\
-> Bedste hilsner,\
-> \[Dit navn\]
+> sådan en mail [eksempel på din mail]
 
 AI vil nu bruge eksemplet som reference for tone, længde og struktur.
 
@@ -231,23 +184,7 @@ af.
 
 **Prompt:**
 > Skriv en mail til en kollega om manglende svar på mødeindkaldelsen. Her
-> er to eksempler på, hvordan jeg typisk skriver:
-> 
-> Eksempel 1:
->
-> Hej \[Navn\],\
-> Jeg vil lige høre, om du har haft tid til at kigge på mødeindkaldelsen?\
-> Giv endelig besked, hvis der er noget, du er i tvivl om.\
-> Bedste hilsner,\
-> \[Dit navn\]
->
-> Eksempel 2:
-> 
-> Hej \[Navn\],\
-> Jeg følger lige op på mødeindkaldelsen. Giv mig gerne en status, når du
-> har mulighed.\
-> Tak og god dag!\
-> \[Dit navn\]
+> er to eksempler på, hvordan jeg typisk skriver: [Eksempel på mail 1] og [Eksempel på mail 2]
 
 I praksis er uploading af dokumenter en form for eksempelbaseret
 prompting. AI'erne arbejder med det på samme måde uagtet af om det er
