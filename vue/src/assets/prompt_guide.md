@@ -1,9 +1,4 @@
-At skrive med en AI kan virke enkelt, men kvaliteten af det output, du
-får, afhænger i høj grad af måden, du kommunikerer med AI'en. Det kaldes
-prompting. Denne guide giver dig 2 velkendte strategier, der er
-dokumenteret som effektive på tværs af moderne AI-løsninger. Når du har
-læst den, vil du kunne mærke en tydelig forskel i kvaliteten af dine
-resultater.
+At skrive med en AI kan virke enkelt, men kvaliteten af de svar du får, afhænger i høj grad af måden, du kommunikerer med AI'en. Det kaldes prompting. Den fulde guide findes på [broen](https://broen.randers.dk/digitalisering/ai-univers/randers-prompting-guide/).
 
 # Strategi 1: Framework-strategien
 
