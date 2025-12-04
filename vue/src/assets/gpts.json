@@ -2,7 +2,7 @@
   {
     "uid": "randers-gpt",
     "name": "Chat",
-    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål med Randers AI Chat. Denne AI har adgang til at søge på internettet.",
+    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål, såsom tekstudarbejdelse, analyse, inspiration og informationssøgning.",
     "route": "/portal/randers-gpt",
     "isFavorite": false,
     "isSticky": true
