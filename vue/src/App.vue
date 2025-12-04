@@ -12,7 +12,7 @@
     const infobarVisible = ref(false)
 
     // Assistants loaded from gpts.json
-    const assistants = ref(gpts.map(gpt => ({ ...gpt })));
+    const assistants = ref(gpts.map(gpt => ({ ...gpt })))
     const stickyAssistants = computed(() => assistants.value.filter(a => a.isSticky))
     const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite && !a.isSticky))
     const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite && !a.isSticky))
@@ -41,7 +41,7 @@
     function toggleFavorite(assistant) {
         assistants.value.forEach(a => {
             if (a.uid === assistant.uid) {
-                a.isFavorite = !a.isFavorite;
+                a.isFavorite = !a.isFavorite
             }
         })
         saveFavoritesToCookies()
@@ -55,6 +55,119 @@
         window.addEventListener('resize', () => {
             sidebarVisible.value = window.innerWidth >= 850
         })
+    })
+
+    // Collapsible animation logic
+    function renderMarkdownContent(mdText) {
+        const tokens = marked.lexer(mdText)
+        let html = ''
+        let insideDiv = false
+        let sectionIndex = 0
+        for (let i = 0; i < tokens.length; i++) {
+            const token = tokens[i]
+            if (token.type === 'heading' && token.depth === 1) {
+                if (insideDiv) {
+                    html += '</div>'
+                    insideDiv = false
+                }
+                // Add data-section-index for JS targeting
+                html += `<h1 data-section-index="${sectionIndex}" class="collapsible-header">${token.text}</h1>`
+                insideDiv = true
+                html += `<div class="collapsible-section" data-section-index="${sectionIndex}">`
+                sectionIndex++
+            } else {
+                html += marked.parser([token])
+            }
+        }
+        if (insideDiv) {
+            html += '</div>'
+        }
+        return html
+    }
+
+    // Animate height transitions for collapsible sections
+    function setupCollapsibleAnimation() {
+        setTimeout(() => {
+            const headers = document.querySelectorAll('.infobar-markdown .collapsible-header')
+            headers.forEach(header => {
+                const index = header.getAttribute('data-section-index')
+                const section = document.querySelector(`.infobar-markdown .collapsible-section[data-section-index='${index}']`)
+                if (!section) return
+                const paragraphs = section.querySelectorAll('p')
+                section.dataset.transitioning = 'false'
+                // Initial collapsed state
+                if (!section.classList.contains('expanded')) {
+                    section.style.height = '5rem'
+                    paragraphs.forEach(p => p.classList.add('clamped'))
+                } else {
+                    section.style.height = 'auto'
+                    paragraphs.forEach(p => p.classList.remove('clamped'))
+                }
+
+                // Collapse/expand by header
+                header.onclick = () => {
+                    if (section.dataset.transitioning === 'true') return
+                    if (section.classList.contains('expanded')) {
+                        // Collapse: from auto to fixed
+                        section.dataset.transitioning = 'true'
+                        section.style.height = section.scrollHeight + 'px'
+                        section.classList.remove('expanded')
+                        paragraphs.forEach(p => p.classList.remove('clamped'))
+                        setTimeout(() => {
+                            section.style.height = '5rem'
+                        }, 10)
+                        section.addEventListener('transitionend', function handler(e) {
+                            if (e.propertyName === 'height') {
+                                paragraphs.forEach(p => p.classList.add('clamped'))
+                                section.dataset.transitioning = 'false'
+                                section.removeEventListener('transitionend', handler)
+                            }
+                        })
+                    } else {
+                        // Expand: from collapsed to scrollHeight, then auto
+                        section.dataset.transitioning = 'true'
+                        section.style.height = section.scrollHeight + 'px'
+                        section.classList.add('expanded')
+                        paragraphs.forEach(p => p.classList.remove('clamped'))
+                        section.addEventListener('transitionend', function handler(e) {
+                            if (e.propertyName === 'height') {
+                                section.style.height = 'auto'
+                                section.dataset.transitioning = 'false'
+                                section.removeEventListener('transitionend', handler)
+                            }
+                        })
+                    }
+                }
+
+                // Only expand by clicking the section itself
+                section.onclick = (e) => {
+                    // Prevent bubbling to header if header is inside section
+                    if (section.dataset.transitioning === 'true') return
+                    if (!section.classList.contains('expanded')) {
+                        // Only expand, not collapse
+                        section.dataset.transitioning = 'true'
+                        section.style.height = section.scrollHeight + 'px'
+                        section.classList.add('expanded')
+                        paragraphs.forEach(p => p.classList.remove('clamped'))
+                        section.addEventListener('transitionend', function handler(ev) {
+                            if (ev.propertyName === 'height') {
+                                section.style.height = 'auto'
+                                section.dataset.transitioning = 'false'
+                                section.removeEventListener('transitionend', handler)
+                            }
+                        })
+                    }
+                }
+            })
+        }, 100)
+    }
+
+    // Watch infobarVisible and markdown content
+    import { watch } from 'vue'
+    watch(infobarVisible, (val) => {
+        if (val) {
+            setupCollapsibleAnimation()
+        }
     })
 </script>
 <template>
@@ -114,7 +227,7 @@
         <div class="header">Guide til prompting
             <i class="fa-solid fa-square-xmark" @click="infobarVisible = false"></i>
         </div>
-        <div class="infobar-markdown" v-html="marked(promptGuide)"></div>
+        <div class="infobar-markdown" v-html="renderMarkdownContent(promptGuide)"></div>
     </div>
 
     <div class="content">
@@ -352,16 +465,19 @@
         padding-left: 2rem;
         padding-right: 2rem;
         overflow-y: auto;
+        height: 100%;
         color: #575757;
+        scrollbar-gutter: stable;
     }
     :deep(.infobar-markdown h1), :deep(.infobar-markdown h2), :deep(.infobar-markdown h3), :deep(.infobar-markdown h4), :deep(.infobar-markdown h5), :deep(.infobar-markdown h6) {
         margin-top: 2rem;
-        margin-bottom: 2rem;
+        padding-bottom: 2rem;
+        margin-bottom: 0;
     }
     :deep(.infobar-markdown h1) {
         padding-top: 1.5rem;
         font-size: 2.6rem;
-        margin-bottom: 2.5rem;
+        padding-bottom: 2.5rem;
         border-top: 0.1rem solid #e2e2e2;
         letter-spacing: .1rem;
         font-family: 'Roboto', sans-serif;
@@ -400,6 +516,39 @@
     :deep(blockquote p:last-child) {
         margin-bottom: 0;
     }
+    /* Collapsing sections after each h1 */
+    :deep(.infobar-markdown h1) {
+        cursor: pointer;
+    }
+    :deep(div.collapsible-section) {
+        overflow: hidden;
+        height: 5rem;
+        transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section:not(.expanded)) {
+        /* Fade out bottom using a gradient mask */
+        -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+        mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+        opacity: 0.6;
+        cursor: pointer;
+        user-select: none;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section:not(.expanded):hover), :deep(.infobar-markdown h1:hover + div.collapsible-section) {
+        opacity: 1;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section > p) {
+        max-height: 100%;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section > p.clamped) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        word-wrap: break-word;
+        display: -webkit-box;
+        line-clamp: 2; /* Standard property for compatibility */
+        -webkit-line-clamp: 2; /* Limit to 2 lines */
+        -webkit-box-orient: vertical;
+    }
+
 
 
 @media (prefers-color-scheme: dark) {
