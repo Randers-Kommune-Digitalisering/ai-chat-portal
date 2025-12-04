@@ -73,7 +73,7 @@
             const token = tokens[i]
             if (token.type === 'heading' && token.depth === 1) {
                 if (insideDiv) {
-                    html += '<div class="collapse-section-button"><i class="fa-solid fa-chevron-up"></i> Skjul sektionen <i class="fa-solid fa-chevron-up"></i></div></div>'
+                    html += '<div class="collapse-section-button"><i class="fa-solid fa-chevron-up"></i> Skjul afsnit <i class="fa-solid fa-chevron-up"></i></div></div>'
                     insideDiv = false
                 }
                 // Add data-section-index for JS targeting
@@ -583,7 +583,7 @@
         margin-top: 0.5rem;
         font-size: 1.2rem;
         font-weight: 500;
-        color: #555555;
+        color: #9c9c9c;
         text-align: center;
         cursor: pointer;
         user-select: none;
@@ -645,6 +645,10 @@
     :deep(.infobar-markdown  blockquote), :deep(.infobar-markdown em) {
         color: #bbbbbb;
         border-left-color: #525252;
+    }
+    
+    :deep(.infobar-markdown .collapse-section-button) {
+        color: #555555;
     }
     :deep(.infobar-markdown .collapse-section-button:hover) {
         color: #bbbbbb;
