@@ -189,3 +189,43 @@ af.
 I praksis er uploading af dokumenter en form for eksempelbaseret
 prompting. AI'erne arbejder med det på samme måde uagtet af om det er
 fritekst eller et uploadede dokument.
+
+# Tips & Tricks til dine strategier
+
+Strategierne skal ses som overordnede måder at arbejde med sine prompts på. Denne sektion udvider nogle af strategierne med tips og tricks til hvordan man kan få mest ud af sine strategier.
+
+## 1. De uddybende spørgsmål
+
+En funktionalitet, som mange moderne AI-modeller har, er at afslutte hvert svar med et eller flere opfølgende spørgsmål. Det er dog ikke alle, der har dette indbygget, og derfor kan det være en god idé at sikre, at din AI stiller opfølgende spørgsmål. Disse skaber refleksion og understøtter det videre arbejde.
+
+Indbyg nøgleord i rollen fra starten, der guider denne opførsel, f.eks.:
+
+**Prompt:**
+> Du er en vejledende kollega
+
+> Du er en mentor
+
+Alternativt kan du sikre det via kontekst eller outputformat, f.eks.:
+
+**Prompt:**
+> Du er en kommunikationsansvarlig, der skal udarbejde en pressemeddelelse. Stil løbende og uddybende spørgsmål til mig og udform din pressemeddelelse baseret på disse svar.
+
+## 2. Gennemtving et grundigt svar
+
+Som hastigheden på moderne AI bliver hurtigere og hurtigere, kan det nogle gange betale sig at gennemtvinge en mere grundig proces. Dette kan gøres ved at afslutte din prompt med instruktioner som:
+
+**Prompt:**
+> Tænk over dette skridt for skridt
+
+> Gå dit svar igennem gradvist og rationalisér det
+
+Dette sikrer, at AI'en ikke springer over vigtige mellemregninger eller nuancer.
+
+## 3. Engelsk først – oversæt til dansk
+
+Langt størstedelen af AI-modeller er trænet på engelske data, hvilket betyder, at de ofte er bedre til engelsk end dansk. Derfor kan det være en fordel at skrive din prompt på engelsk, selvom det endelige output skal være på dansk.
+
+Lav det meste af arbejdet på engelsk, og afslut med en oversættelse til dansk, f.eks.:
+
+**Prompt:**
+> You're an administrative worker in Randers Municipality and you will help me produce a news story about our latest changes to AI.
