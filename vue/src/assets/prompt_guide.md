@@ -194,7 +194,7 @@ fritekst eller et uploadede dokument.
 
 Strategierne skal ses som overordnede måder at arbejde med sine prompts på. Denne sektion udvider nogle af strategierne med tips og tricks til hvordan man kan få mest ud af sine strategier.
 
-## 1. De uddybende spørgsmål
+## De uddybende spørgsmål
 
 En funktionalitet, som mange moderne AI-modeller har, er at afslutte hvert svar med et eller flere opfølgende spørgsmål. Det er dog ikke alle, der har dette indbygget, og derfor kan det være en god idé at sikre, at din AI stiller opfølgende spørgsmål. Disse skaber refleksion og understøtter det videre arbejde.
 
@@ -210,7 +210,7 @@ Alternativt kan du sikre det via kontekst eller outputformat, f.eks.:
 **Prompt:**
 > Du er en kommunikationsansvarlig, der skal udarbejde en pressemeddelelse. Stil løbende og uddybende spørgsmål til mig og udform din pressemeddelelse baseret på disse svar.
 
-## 2. Gennemtving et grundigt svar
+## Gennemtving et grundigt svar
 
 Som hastigheden på moderne AI bliver hurtigere og hurtigere, kan det nogle gange betale sig at gennemtvinge en mere grundig proces. Dette kan gøres ved at afslutte din prompt med instruktioner som:
 
@@ -221,7 +221,7 @@ Som hastigheden på moderne AI bliver hurtigere og hurtigere, kan det nogle gang
 
 Dette sikrer, at AI'en ikke springer over vigtige mellemregninger eller nuancer.
 
-## 3. Engelsk først – oversæt til dansk
+## Engelsk først – oversæt til dansk
 
 Langt størstedelen af AI-modeller er trænet på engelske data, hvilket betyder, at de ofte er bedre til engelsk end dansk. Derfor kan det være en fordel at skrive din prompt på engelsk, selvom det endelige output skal være på dansk.
 
