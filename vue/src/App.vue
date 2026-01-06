@@ -5,6 +5,7 @@
     import RandersLogo from '@/components/Randers-logo.vue'
     import gpts from '@/assets/gpts.json'
     import promptGuide from '@/assets/prompt_guide.md?raw'
+    import WelcomeScreen from '@/components/WelcomeScreen.vue'
 
     const { cookies } = useCookies()
     const currentGPT = ref(null)
@@ -202,6 +203,7 @@
     })
 </script>
 <template>
+    <WelcomeScreen />
 
     <div :class="['sidebar', { 'hidden': !sidebarVisible }]" >
 
