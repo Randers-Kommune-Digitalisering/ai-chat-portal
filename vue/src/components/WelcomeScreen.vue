@@ -64,12 +64,29 @@
     --color-code-background: #f2f2f280;
     --color-code-border: #444;
     --box-shadow-input: 0 0 0.5rem rgba(0, 0, 0, 0.2);
+    --color-button-text: #31333f;
+    --color-button-text-hover: #6a6a6a;
+    --color-button-green: #9ec39e;
+    --color-button-green-hover: #b7d8b7;
+    --color-button-green-border: #86a086;
+    --color-button-green-border-hover: #a4c4a4;
+}
+@media (prefers-color-scheme: dark) {
+  * {
+    --color-text-primary: #efefef;
+    --color-text-faded: #bbbbbb;
+    --color-background-primary: #222326;
+    --color-toolbar-background: #27292b;
+    --color-toolbar-border: rgba(255, 255, 255, 0.1);
+    --color-code-background: #1f1f1f80;
+    --color-code-border: #444;
     --color-button-text: #e3e3e3;
     --color-button-text-hover: #ffffff;
     --color-button-green: #3f5a3f;
     --color-button-green-hover: #4a6a4a;
     --color-button-green-border: #647764;
     --color-button-green-border-hover: #7f8f7f;
+  }
 }
 .welcome-window {
     display: flex;
@@ -96,7 +113,7 @@
     border-radius: 0.6rem;
     box-shadow: var(--box-shadow-input);
 
-    padding: 2rem 2rem;
+    padding: 2rem 2.5rem;
     max-height: calc(100dvh - 2rem);
     overflow: hidden;
 }
@@ -108,9 +125,9 @@
 
 /* Markdown typography inside the modal */
 .welcome-content :deep(h1) {
-    font-size: 2rem;
+    font-size: 2.2rem;
     font-weight: 400;
-    margin-top: 0.5rem;
+    margin-top: 1rem;
     margin-bottom: 2rem;
 }
 .welcome-content :deep(p),
