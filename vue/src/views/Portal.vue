@@ -12,12 +12,20 @@
     watch(() => props.gpt, () => {
         loading.value = true
     })
+
+    const isExternalUser = ref(false)
+    const hostname = ref('')
+    if (typeof window !== 'undefined') {
+        hostname.value = window.location.hostname
+        if (hostname.value == 'ai-ekstern.data.randers.dk')
+            isExternalUser.value = true
+    }
 </script>
 
 <template>
     <div v-if="props.gpt" class="gpt-container">
         <iframe
-            :src="`https://${props.gpt}.data.randers.dk/`"
+            :src="`https://${props.gpt + (isExternalUser.value ? '-ekstern' : '')}.data.randers.dk/`"
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"
             v-show="!loading"
