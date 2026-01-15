@@ -17,6 +17,7 @@
     const hostname = ref('')
     if (typeof window !== 'undefined') {
         hostname.value = window.location.hostname
+        console.log('Hostname:', hostname.value)
         if (hostname.value == 'ai-ekstern.data.randers.dk')
             isExternalUser.value = true
     }
