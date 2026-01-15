@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, watch } from 'vue';
+    import { computed, onMounted, ref, watch } from 'vue';
     const loading = ref(true)
 
     const props = defineProps({
@@ -9,24 +9,39 @@
         }
     })
 
-    watch(() => props.gpt, () => {
-        loading.value = true
-    })
-
-    const isExternalUser = ref(false)
     const hostname = ref('')
+
     if (typeof window !== 'undefined') {
         hostname.value = window.location.hostname
-        console.log('Hostname:', hostname.value)
-        if (hostname.value == 'ai-ekstern.data.randers.dk')
-            isExternalUser.value = true
     }
+
+    onMounted(() => {
+        hostname.value = window.location.hostname
+        console.log('Hostname:', hostname.value)
+    })
+
+    const isExternalUser = computed(() => hostname.value === 'ai-ekstern.data.randers.dk')
+
+    const iframeSrc = computed(() => {
+        const gptHost = (props.gpt ?? '').trim()
+        if (!gptHost) return ''
+
+        if (/^https?:\/\//i.test(gptHost)) return gptHost
+        if (gptHost.includes('.')) return `https://${gptHost}/`
+
+        const externalSuffix = isExternalUser.value ? '-ekstern' : ''
+        return `https://${gptHost}${externalSuffix}.data.randers.dk/`
+    })
+
+    watch(iframeSrc, () => {
+        loading.value = true
+    })
 </script>
 
 <template>
     <div v-if="props.gpt" class="gpt-container">
         <iframe
-            :src="`https://${props.gpt + (isExternalUser.value ? '-ekstern' : '')}.data.randers.dk/`"
+            :src="iframeSrc"
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"
             v-show="!loading"
