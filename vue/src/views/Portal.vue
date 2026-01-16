@@ -10,11 +10,9 @@
     })
 
     const hostname = ref('')
-
     if (typeof window !== 'undefined') {
         hostname.value = window.location.hostname
     }
-
     onMounted(() => {
         hostname.value = window.location.hostname
         console.log('Hostname:', hostname.value)

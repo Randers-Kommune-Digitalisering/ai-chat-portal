@@ -6,6 +6,7 @@
     import gpts from '@/assets/gpts.json'
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
+    import Login from '@/components/Login.vue'
 
     const { cookies } = useCookies()
     const currentGPT = ref(null)
@@ -203,6 +204,7 @@
     })
 </script>
 <template>
+    <Login />
     <WelcomeScreen />
 
     <div :class="['sidebar', { 'hidden': !sidebarVisible }]" >

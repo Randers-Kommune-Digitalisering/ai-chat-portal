@@ -10,6 +10,13 @@ DEBUG = os.getenv('DEBUG', 'False') in ['True', 'true']
 PORT = os.getenv('PORT', '8080')
 POD_NAME = os.getenv('POD_NAME', 'pod_name_not_set')
 
+DISABLE_KEYCLOAK = os.getenv('DISABLE_KEYCLOAK', 'False').lower() in ('true', '1', 't')
+
+KEYCLOAK_URL = os.environ["KEYCLOAK_URL"].strip()
+KEYCLOAK_CLIENT_ID = os.environ["KEYCLOAK_CLIENT_ID"].strip()
+KEYCLOAK_CLIENT_SECRET = os.environ["KEYCLOAK_CLIENT_SECRET"].strip()
+COOKIE_SECRET = os.environ["COOKIE_SECRET"].strip()
+
 # DB_USER = os.environ["DB_USER"].strip()
 # DB_PASS = os.environ["DB_PASS"].strip()
 # DB_HOST = os.environ["DB_HOST"].strip()
