@@ -1,7 +1,6 @@
 /* Import */
 
 @import url("https://fonts.googleapis.com/css?family=Roboto:300,300italic,400,400italic,700,700italic");    /* Google Font: Roboto */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400");                                     /* Google Font: Inter */
 @import url("https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.css");                        /* Normalize for CSS reset */
 @import url("https://cdnjs.cloudflare.com/ajax/libs/milligram/1.4.1/milligram.css");                        /* Milligram CSS template */
 
@@ -10,24 +9,8 @@
 /* Base CSS changes */
 
 :root {
-    --color-bg: #f0f5f3;
-    --color-bg-light: #fbfbfb;
-
-    --color-text: #444d54;
-    --color-text-dark: #373d43;
-
-    --color-green: rgb(35, 176, 106);
-    --color-green-light: rgb(99, 181, 140);
-    --color-red: rgb(179, 38, 38);
-    --color-red-light: rgb(187, 73, 73);
-    --color-blue: rgb(27, 153, 207);
-    --color-blue-light: rgb(84, 170, 206);
-    --color-orange: rgb(208, 140, 21);
-    --color-orange-light: rgb(215, 160, 65);
-    --color-white: rgb(248, 248, 248);
-
-    --color-border: #dddddd;
-    --color-border-dark: #c5c5c5;
+    scrollbar-width: thin;
+    scrollbar-color: #525252 transparent;
 }
 
 * {
@@ -42,6 +25,13 @@ html {
 
 body {
     margin: 0;
+    background-color: #FFFEFA;
+}
+@media (prefers-color-scheme: dark) {
+    body {
+        background-color: #222326;
+        color: #e0e0e0;
+    }
 }
 
 #app {

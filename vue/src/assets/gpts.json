@@ -1,0 +1,18 @@
+[
+  {
+    "uid": "randers-gpt",
+    "name": "Chat",
+    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål, såsom tekstudarbejdelse, analyse, inspiration og informationssøgning.",
+    "route": "/portal/randers-gpt",
+    "isFavorite": false,
+    "isSticky": true
+  },
+  {
+    "uid": "broen-gpt",
+    "name": "Broen",
+    "tooltip": "Find information fra Broen, og få svar på dine spørgsmål med Broens assistent. Denne assistent har adgang til Randers Kommune's intranet, Broen.",
+    "route": "/portal/broen-gpt",
+    "isFavorite": false,
+    "isSticky": false
+  }
+]

@@ -1,18 +1,19 @@
 <script setup>
-
-
     import { ref, computed, onMounted } from 'vue'
     import { useCookies } from 'vue3-cookies'
+    import { marked } from 'marked'
     import RandersLogo from '@/components/Randers-logo.vue'
-    import gpts from './gpts.json'
+    import gpts from '@/assets/gpts.json'
+    import promptGuide from '@/assets/prompt_guide.md?raw'
+    import WelcomeScreen from '@/components/WelcomeScreen.vue'
 
     const { cookies } = useCookies()
     const currentGPT = ref(null)
     const sidebarVisible = ref(true)
+    const infobarVisible = ref(false)
 
     // Assistants loaded from gpts.json
-    const assistants = ref(gpts.map(gpt => ({ ...gpt })));
-
+    const assistants = ref(gpts.map(gpt => ({ ...gpt })))
     const stickyAssistants = computed(() => assistants.value.filter(a => a.isSticky))
     const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite && !a.isSticky))
     const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite && !a.isSticky))
@@ -41,7 +42,7 @@
     function toggleFavorite(assistant) {
         assistants.value.forEach(a => {
             if (a.uid === assistant.uid) {
-                a.isFavorite = !a.isFavorite;
+                a.isFavorite = !a.isFavorite
             }
         })
         saveFavoritesToCookies()
@@ -56,8 +57,153 @@
             sidebarVisible.value = window.innerWidth >= 850
         })
     })
+
+    // Collapsible animation logic
+    var renderer = new marked.Renderer();
+    renderer.link = function(href, title, text) {
+        var link = marked.Renderer.prototype.link.call(this, href, title, text)
+        return link.replace("<a","<a target='_blank' ")
+    }
+    marked.setOptions({ renderer: renderer })
+    function renderMarkdownContent(mdText) {
+        const tokens = marked.lexer(mdText)
+        let html = ''
+        let insideDiv = false
+        let sectionIndex = 0
+        for (let i = 0; i < tokens.length; i++) {
+            const token = tokens[i]
+            if (token.type === 'heading' && token.depth === 1) {
+                if (insideDiv) {
+                    html += '<div class="collapse-section-button"><i class="fa-solid fa-chevron-up"></i> Skjul afsnit <i class="fa-solid fa-chevron-up"></i></div></div>'
+                    insideDiv = false
+                }
+                // Add data-section-index for JS targeting
+                html += `<h1 data-section-index="${sectionIndex}" class="collapsible-header">${token.text}</h1>`
+                insideDiv = true
+                html += `<div class="collapsible-section" data-section-index="${sectionIndex}">`
+                sectionIndex++
+            } else {
+                html += marked.parser([token])
+            }
+        }
+        if (insideDiv) {
+            html += '</div>'
+        }
+        return html
+    }
+
+    // Animate height transitions for collapsible sections
+    function setupCollapsibleAnimation() {
+        setTimeout(() => {
+            const headers = document.querySelectorAll('.infobar-markdown .collapsible-header')
+            headers.forEach(header => {
+                const index = header.getAttribute('data-section-index')
+                const section = document.querySelector(`.infobar-markdown .collapsible-section[data-section-index='${index}']`)
+                if (!section) return
+                const paragraphs = section.querySelectorAll('p')
+                section.dataset.transitioning = 'false'
+                // Initial collapsed state
+                if (!section.classList.contains('expanded')) {
+                    section.style.height = '5rem'
+                    paragraphs.forEach(p => p.classList.add('clamped'))
+                } else {
+                    section.style.height = 'auto'
+                    paragraphs.forEach(p => p.classList.remove('clamped'))
+                }
+
+                // Collapse/expand by header
+                header.onclick = () => {
+                    if (section.dataset.transitioning === 'true') return
+                    if (section.classList.contains('expanded')) {
+                        // Collapse: from auto to fixed
+                        section.dataset.transitioning = 'true'
+                        section.style.height = section.scrollHeight + 'px'
+                        section.classList.remove('expanded')
+                        paragraphs.forEach(p => p.classList.remove('clamped'))
+                        setTimeout(() => {
+                            section.style.height = '5rem'
+                        }, 10)
+                        section.addEventListener('transitionend', function handler(e) {
+                            if (e.propertyName === 'height') {
+                                paragraphs.forEach(p => p.classList.add('clamped'))
+                                section.dataset.transitioning = 'false'
+                                section.removeEventListener('transitionend', handler)
+                            }
+                        })
+                    } else {
+                        // Expand: from collapsed to scrollHeight, then auto
+                        section.dataset.transitioning = 'true'
+                        section.style.height = section.scrollHeight + 'px'
+                        section.classList.add('expanded')
+                        paragraphs.forEach(p => p.classList.remove('clamped'))
+                        section.addEventListener('transitionend', function handler(e) {
+                            if (e.propertyName === 'height') {
+                                section.style.height = 'auto'
+                                section.dataset.transitioning = 'false'
+                                section.removeEventListener('transitionend', handler)
+                            }
+                        })
+                    }
+                }
+
+                // Collapse by collapse-section-button
+                const collapseBtn = section.querySelector('.collapse-section-button')
+                if (collapseBtn) {
+                    collapseBtn.onclick = (e) => {
+                        e.stopPropagation()
+                        if (section.dataset.transitioning === 'true') return
+                        if (section.classList.contains('expanded')) {
+                            section.dataset.transitioning = 'true'
+                            section.style.height = section.scrollHeight + 'px'
+                            section.classList.remove('expanded')
+                            paragraphs.forEach(p => p.classList.remove('clamped'))
+                            setTimeout(() => {
+                                section.style.height = '5rem'
+                            }, 10)
+                            section.addEventListener('transitionend', function handler(ev) {
+                                if (ev.propertyName === 'height') {
+                                    paragraphs.forEach(p => p.classList.add('clamped'))
+                                    section.dataset.transitioning = 'false'
+                                    section.removeEventListener('transitionend', handler)
+                                }
+                            })
+                        }
+                    }
+                }
+
+                // Only expand by clicking the section itself
+                section.onclick = (e) => {
+                    // Prevent bubbling to header if header is inside section
+                    if (section.dataset.transitioning === 'true') return
+                    if (!section.classList.contains('expanded')) {
+                        // Only expand, not collapse
+                        section.dataset.transitioning = 'true'
+                        section.style.height = section.scrollHeight + 'px'
+                        section.classList.add('expanded')
+                        paragraphs.forEach(p => p.classList.remove('clamped'))
+                        section.addEventListener('transitionend', function handler(ev) {
+                            if (ev.propertyName === 'height') {
+                                section.style.height = 'auto'
+                                section.dataset.transitioning = 'false'
+                                section.removeEventListener('transitionend', handler)
+                            }
+                        })
+                    }
+                }
+            })
+        }, 100)
+    }
+
+    // Watch infobarVisible and markdown content
+    import { watch } from 'vue'
+    watch(infobarVisible, (val) => {
+        if (val) {
+            setupCollapsibleAnimation()
+        }
+    })
 </script>
 <template>
+    <WelcomeScreen />
 
     <div :class="['sidebar', { 'hidden': !sidebarVisible }]" >
 
@@ -68,17 +214,17 @@
 
         <template v-if="stickyAssistants.length > 0">
             <div class="no-header"></div>
-            <div class="gpt-list stickies">
+            <div class="menuItem-list stickies">
                 <router-link v-for="assistant in stickyAssistants" :key="assistant.name" :to="assistant.route">
                     <span>{{ assistant.name }}</span>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
         </template>
-        
+
         <template v-if="favoriteAssistants.length > 0">
             <div class="header margin-top">Favoritter</div>
-            <div class="gpt-list favorites">
+            <div class="menuItem-list favorites">
                 <router-link v-for="assistant in favoriteAssistants" :key="assistant.name" :to="assistant.route">
                     <span>{{ assistant.name }}</span>
                     <i class="fa-solid fa-star" @click="toggleFavorite(assistant)"></i>
@@ -89,15 +235,32 @@
 
         <template v-if="nonFavoriteAssistants.length > 0">
             <div :class="['header', 'margin-top']">{{ favoriteAssistants.length > 0 ? 'Flere ' : '' }}Assistenter</div>
-            <div class="gpt-list">
+            <div class="menuItem-list">
                 <router-link v-for="assistant in nonFavoriteAssistants" :key="assistant.name" :to="assistant.route">
-                    <span>{{ assistant.name }}</span>
+                    <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
                     <i class="fa-regular fa-star" @click="toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
         </template>
+
+        <div class="header margin-top">Kom godt i gang</div>
+        <div class="menuItem-list">
+            <a href="#" @click="infobarVisible = !infobarVisible" :class="{'selected': infobarVisible}">
+                <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
+            </a>
+            <a href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/" target="_blank" rel="noopener">
+                <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
+            </a>
+        </div>
     
+    </div><!-- /sidebar -->
+    
+    <div :class="['infobar', { 'hidden': !infobarVisible }]">
+        <div class="header">Guide til prompting
+            <i class="fa-solid fa-square-xmark" @click="infobarVisible = false"></i>
+        </div>
+        <div class="infobar-markdown" v-html="renderMarkdownContent(promptGuide)"></div>
     </div>
 
     <div class="content">
@@ -141,12 +304,13 @@
         border-bottom: 1px dashed #eee;
     }
     .sidebar .header {
-        font-size: 1rem;
+        font-size: 1.1rem;
         font-weight: 600;
         width: 100%;
         padding: 0.5rem 2rem;
         text-transform: uppercase;
         border-bottom: 1px dashed #eee;
+        opacity: 0.9;
     }
     .sidebar .header.margin-top {
         margin-top: 2.6rem;
@@ -161,14 +325,14 @@
         gap: 1.5rem;
         font-size: 2rem;
     }
-    .gpt-list {
+    .menuItem-list {
         display: flex;
         flex-direction: column;
         width: 100%;
         padding: 1rem;
         gap: 1rem;
     }
-        .gpt-list a {
+        .menuItem-list a {
             text-decoration: none;
             color: inherit;
             padding: 0.5rem 1rem;
@@ -176,7 +340,7 @@
             transition: background-color 0.2s;
             position: relative;
         }
-        .gpt-list a .fa-star {
+        .menuItem-list a .fa-star {
             color: rgb(152, 132, 21);
             font-size: 1.2rem;
             float: right;
@@ -184,21 +348,35 @@
             display: none;
             transition: color 0.2s;
         }
-        .gpt-list a .fa-star:hover {
+        .menuItem-list a .fa-star:hover {
             color: rgb(187, 163, 27);
             cursor: pointer;
         }
-        .gpt-list a.router-link-active {
+        .menuItem-list a.router-link-active {
             background-color: #00000016;
             font-weight: 500;
         }
-        .gpt-list a.router-link-active:hover .fa-star {
+        .menuItem-list a.router-link-active:hover .fa-star {
             display: block;
         }
-        .gpt-list a:not(.router-link-active):hover {
+        .menuItem-list a:not(.router-link-active):not(.selected):hover {
             background-color: #0000000a;
         }
-        .gpt-list .tooltip {
+        .menuItem-list a.selected {
+            background-color: #0000000a;
+        }
+        .menuItem-list span > i {
+            width: 1.6rem;
+            margin-right: 0.5rem;
+            font-size: 0.8em;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+            transform: translateY(-0.05rem);
+        }
+        .menuItem-list a:hover > span > i {
+            opacity: 0.8;
+        }
+        .menuItem-list .tooltip {
             visibility: hidden;
             font-weight: 300;
             font-size: 1.3rem;
@@ -215,7 +393,7 @@
             width: max-content;
             max-width: 19.5rem;
         }
-        .gpt-list a:hover .tooltip {
+        .menuItem-list a:hover .tooltip {
             visibility: visible;
             opacity: 1;
             transition-delay: 0.5s;
@@ -226,7 +404,7 @@
     min-height: 100dvh;
     border-left: 0rem;
     border-right: 0rem;
-    transition: padding-left 0.4s ease-in-out;
+    transition: padding-left 0.4s ease-in-out, padding-right 0.4s ease-in-out;
 }
 @media screen and (min-width: 53.125rem) /* 850px or 85rem using 16 px conversion */
 {
@@ -234,8 +412,18 @@
     {
         padding-left: 25rem;
     }
-    .sidebar.hidden + .content {
+    .sidebar.hidden ~ .content {
         padding-left: 0;
+    }
+}
+@media screen and (min-width: 90rem) /* 1440px or 90rem using 16 px conversion */
+{
+    .content
+    {
+        padding-right: 60rem;
+    }
+    .infobar.hidden ~ .content {
+        padding-right: 0;
     }
 }
 
@@ -261,20 +449,182 @@
     left: 0rem;
 }
 
+.infobar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 60rem;
+    max-width: 100%;
+
+    background-color: #FAF9F3; /* FEFCF7 */
+    border-left: 1px solid #eee;
+    font-size: 1.5rem;
+    
+    font-family: "Source Sans", sans-serif;
+    font-weight: 300;
+
+    display: flex;
+    flex-direction: column;
+    color: rgb(49, 51, 63);
+    transition: transform 0.4s ease-in-out;
+    z-index: 1;
+}
+.infobar.hidden {
+    transform: translateX(100%);
+}
+    .infobar .header {
+        font-size: 2rem;
+        padding: 1.15rem 2rem;
+        border-bottom: 0.1rem dashed #e2e2e2;
+        font-weight: 300;
+        font-family: 'Roboto', sans-serif;
+    }
+    .infobar .header i {
+        float: right;
+        cursor: pointer;
+        font-size: 2.2rem;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+        transform: translateY(0.6rem);
+    }
+    .infobar .header i:hover {
+        opacity: 1.0;
+    }
+    /* Style markdown content rendered by marked() in infobar */
+    .infobar-markdown {
+        padding-top: 1.5rem;
+        padding-bottom: 1.2rem;
+        padding-left: 2rem;
+        padding-right: 2rem;
+        overflow-y: auto;
+        height: 100%;
+        color: #575757;
+        scrollbar-gutter: stable;
+    }
+    :deep(.infobar-markdown h1), :deep(.infobar-markdown h2), :deep(.infobar-markdown h3), :deep(.infobar-markdown h4), :deep(.infobar-markdown h5), :deep(.infobar-markdown h6) {
+        margin-top: 2rem;
+        padding-bottom: 2rem;
+        margin-bottom: 0;
+    }
+    :deep(.infobar-markdown h1) {
+        padding-top: 1.5rem;
+        font-size: 2.6rem;
+        padding-bottom: 2.5rem;
+        border-top: 0.1rem solid #e2e2e2;
+        letter-spacing: .1rem;
+        font-family: 'Roboto', sans-serif;
+        color: #31333f;
+    }
+    :deep(.infobar-markdown h2) {
+        margin-top: 2.5rem;
+        font-size: 2.2rem;
+        font-weight: 600;
+    }
+    :deep(.infobar-markdown h3) {
+        font-size: 1.8rem;
+        font-weight: 500;
+        letter-spacing: .05rem;
+    }
+    :deep(.infobar-markdown li) {
+        margin-bottom: 0.5rem;
+    }
+    :deep(.infobar-markdown li > *) {
+        display: inline;
+    }
+    :deep(.infobar-markdown p) {
+        margin-bottom: 1.5rem;
+    }
+    :deep(.infobar-markdown em) {
+        color: #666666;
+    }
+    :deep(.infobar-markdown code, blockquote) {
+        background-color: #333333;
+        margin: 0;
+    }
+    :deep(.infobar-markdown  blockquote) {
+        border-left-color: #bbbbbb;
+        color: #666666;
+    }
+    :deep(.infobar-markdown blockquote p:last-child) {
+        margin-bottom: 0;
+    }
+    /* Collapsing sections after each h1 */
+    :deep(.infobar-markdown h1) {
+        cursor: pointer;
+    }
+    :deep(.infobar-markdown div.collapsible-section) {
+        overflow: hidden;
+        height: 5rem;
+        transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section:not(.expanded)) {
+        /* Fade out bottom using a gradient mask */
+        -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+        mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+        opacity: 0.6;
+        cursor: pointer;
+        user-select: none;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section:not(.expanded):hover), :deep(.infobar-markdown h1:hover + div.collapsible-section) {
+        opacity: 1;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section > p) {
+        max-height: 100%;
+    }
+    :deep(.infobar-markdown h1 + div.collapsible-section > p.clamped) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        word-wrap: break-word;
+        display: -webkit-box;
+        line-clamp: 2; /* Standard property for compatibility */
+        -webkit-line-clamp: 2; /* Limit to 2 lines */
+        -webkit-box-orient: vertical;
+    }
+    :deep(.infobar-markdown .collapse-section-button) {
+        margin-top: 0.5rem;
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: #9c9c9c;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+        transition: color 0.2s;
+    }    
+    :deep(.infobar-markdown .collapse-section-button:hover) {
+        color: #333333;
+    }
+    :deep(.infobar-markdown .collapse-section-button > i) {
+        margin: 0 0.5rem;
+        font-size: 0.8em;
+    }
+
+
+
 @media (prefers-color-scheme: dark) {
+    .sidebar, .infobar {
+        color: #eee;
+    }
     .sidebar {
         background-color: #252629;
         border-right: 1px solid rgba(255,255,255,0.08);
-        color: #eee;
+    }
+    .infobar {
+        background-color: #2b2c2e;
+        border-left: 1px solid rgba(255,255,255,0.08);
     }
     .sidebar .header, .sidebar .no-header {
         border-bottom: 1px dashed rgba(255,255,255,0.08);
     }
-        .gpt-list a.router-link-active {
+        .menuItem-list a.router-link-active {
             background-color: #7d7d7d25;
         }
-        .gpt-list a:not(.router-link-active):hover {
+        .menuItem-list a:not(.router-link-active):not(.selected):hover {
             background-color: #7d7d7d0c;
+        }
+        .menuItem-list a.selected {
+            background-color: #00000032;
+            outline: 0.1rem solid #00000000;
         }
     .toggleSidebarButton {
         background-color: #2c2c2f;
@@ -284,11 +634,31 @@
     .toggleSidebarButton:hover {
         background-color: #3a3a3f;
     }
+    .infobar-markdown {
+        color: #dedede;
+    }
+    .infobar .header {
+        border-bottom: 0.1rem dashed #525252;
+    }
+    :deep(.infobar-markdown h1), :deep(.infobar-markdown h2), :deep(.infobar-markdown h3), :deep(.infobar-markdown h4), :deep(.infobar-markdown h5), :deep(.infobar-markdown h6) {
+        color: #eee;
+        border-top-color: #525252;
+    }
+    :deep(.infobar-markdown  blockquote), :deep(.infobar-markdown em) {
+        color: #bbbbbb;
+        border-left-color: #525252;
+    }
+    
+    :deep(.infobar-markdown .collapse-section-button) {
+        color: #555555;
+    }
+    :deep(.infobar-markdown .collapse-section-button:hover) {
+        color: #bbbbbb;
+    }
 }
-
-main
+/* main
 {
-    /* Add padding for header */
+    /* Add padding for header 
     padding-top: 6rem;
-}
+} */
 </style>
