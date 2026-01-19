@@ -6,7 +6,12 @@ from main import create_app
 def app():
     app = create_app()
     app.config.update({
-        "TESTING": True
+        "TESTING": True,
+        "DISABLE_KEYCLOAK": True,
+        "KEYCLOAK_REALM": "test-realm",
+        "KEYCLOAK_CLIENT_ID": "test-client-id",
+        "KEYCLOAK_CLIENT_SECRET": "test-client-secret",
+        "COOKIE_SECRET": "test-cookie-secret"
     })
 
     yield app
