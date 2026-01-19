@@ -1,5 +1,6 @@
 Authlib
 Flask==3.0.3
+flask-cors
 flask-session
 mariadb
 pymssql
