@@ -1,15 +1,18 @@
 <script setup>
-    import { ref } from 'vue'
-    import { getUserInfo } from '../keycloakService'
+    import { ref, onMounted } from 'vue'
+    import { fetchUserInfo } from '../keycloakService'
+
+    defineProps(
+        {
+            displayUsername: {
+                type: Boolean,
+                default: false
+            }
+        }
+    )
 
     const userInfo = ref(null)
-
-    getUserInfo().then(info => {
-        userInfo.value = info;
-        console.log('User Info:', userInfo.value);
-    }).catch(error => {
-        console.error('Error fetching user info:', error)
-    })
+    let userInfoPromise = null
 
     const first_and_last_name = (fullName) => {
         if (!fullName) return ''
@@ -17,13 +20,43 @@
         if (names.length === 1) return names[0]
         return `${names[0]} ${names[names.length - 1]}`
     }
+
+    async function getUserInfo() {
+        if (userInfo.value)
+            return userInfo.value
+
+        if (!userInfoPromise) {
+            userInfoPromise = fetchUserInfo()
+                .then(info => {
+                    userInfo.value = info
+                    console.log('User Info:', userInfo.value)
+                    return info
+                })
+                .catch(error => {
+                    console.error('Error fetching user info:', error)
+                    userInfoPromise = null
+                    throw error
+                })
+        }
+
+        return userInfoPromise
+    }
+
+    onMounted(() => {
+        void getUserInfo()
+    })
+    defineExpose({
+        getUserInfo, first_and_last_name
+    })
 </script>
 
 <template>
-    <template v-if="!userInfo">
-        Gæst
-    </template>
-    <template v-else>
-        {{ first_and_last_name(userInfo.name) }}
+    <template v-if="displayUsername">
+        <template v-if="!userInfo">
+            Gæst
+        </template>
+        <template v-else>
+            {{ first_and_last_name(userInfo.name) }}
+        </template>
     </template>
 </template>

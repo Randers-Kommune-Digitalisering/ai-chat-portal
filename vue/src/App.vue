@@ -9,9 +9,11 @@
     import UserInfo from '@/components/Login.vue'
 
     const { cookies } = useCookies()
+    const userInfo = ref(null)
     const currentGPT = ref(null)
     const sidebarVisible = ref(true)
     const infobarVisible = ref(false)
+    const userInfoRef = ref(null)
 
     // Assistants loaded from gpts.json
     const assistants = ref(gpts.map(gpt => ({ ...gpt })))
@@ -49,7 +51,7 @@
         saveFavoritesToCookies()
     }
 
-    onMounted(() => {
+    onMounted(async () => {
         loadFavoritesFromCookies()
         if (window.innerWidth < 850) 
             sidebarVisible.value = false
@@ -57,6 +59,17 @@
         window.addEventListener('resize', () => {
             sidebarVisible.value = window.innerWidth >= 850
         })
+
+        // Exposed methods on child refs are only available after mount.
+        try {
+            const info = await userInfoRef.value?.getUserInfo?.()
+            if (info)
+                userInfo.value = info
+            else
+                console.warning('User info is null or undefined')
+        } catch (e) {
+            console.error('Error fetching user info (from parent):', e)
+        }
     })
 
     // Collapsible animation logic
@@ -205,6 +218,7 @@
 </script>
 <template>
     <WelcomeScreen />
+    <UserInfo ref="userInfoRef" /> 
 
     <div :class="['sidebar', { 'hidden': !sidebarVisible }]" >
 
@@ -259,7 +273,7 @@
         <div class="userinfoContainer">
             <div>
                 <span><i class="fa-solid fa-user"></i></span>
-                <UserInfo />
+                {{ userInfo ? userInfoRef.first_and_last_name(userInfo.name) : 'Gæst' }}
             </div>
         </div>
     </div><!-- /sidebar -->
