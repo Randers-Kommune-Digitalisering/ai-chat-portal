@@ -1,6 +1,8 @@
 <script setup>
-    import { computed, onMounted, ref, watch } from 'vue';
+    import { computed, onMounted, ref, watch } from 'vue'
+
     const loading = ref(true)
+    const iframeRef = ref(null)
 
     const props = defineProps({
         gpt: {
@@ -34,11 +36,28 @@
     watch(iframeSrc, () => {
         loading.value = true
     })
+
+    async function loadConversation(id) {
+        // This function can be expanded to send messages to the iframe
+        console.log('Load conversation with ID:', id)
+        const targetWindow = iframeRef.value?.contentWindow
+        if (!targetWindow) return
+
+        targetWindow.postMessage(
+            { type: "LOAD_CONVERSATION", conversationId: id },
+            window.location.origin
+        )
+    }
+
+    defineExpose({
+        loadConversation
+    })
 </script>
 
 <template>
     <div v-if="props.gpt" class="gpt-container">
         <iframe
+            ref="iframeRef"
             :src="iframeSrc"
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"

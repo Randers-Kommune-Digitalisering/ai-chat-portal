@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, computed, onMounted } from 'vue'
+    import { ref, computed, onMounted, nextTick } from 'vue'
     import { useCookies } from 'vue3-cookies'
     import { marked } from 'marked'
     import RandersLogo from '@/components/Randers-logo.vue'
@@ -51,7 +51,23 @@
         saveFavoritesToCookies()
     }
 
+    async function loadConversation(id, gptId = null) {
+        // Ensure the routed component ref is updated before calling exposed methods
+        await nextTick()
+
+        const instance = currentGPT.value
+        const fn = instance?.loadConversation ?? instance?.$?.exposed?.loadConversation
+
+        if (typeof fn === 'function') {
+            fn(id)
+        } else {
+            console.warn('Current GPT component does not have loadConversation method')
+            console.log('Current GPT value:', instance)
+        }
+    }
+
     onMounted(async () => {
+        // Load favorites from cookies
         loadFavoritesFromCookies()
         if (window.innerWidth < 850) 
             sidebarVisible.value = false
@@ -60,18 +76,19 @@
             sidebarVisible.value = window.innerWidth >= 850
         })
 
-        // Exposed methods on child refs are only available after mount.
+        // Load user info from UserInfo component
         try {
-            const info = await userInfoRef.value?.getUserInfo?.()
+            const info = await userInfoRef.value?.getUserInfo()
             if (info)
                 userInfo.value = info
             else
-                console.warning('User info is null or undefined')
+                console.warn('User info was not found')
         } catch (e) {
             console.error('Error fetching user info (from parent):', e)
         }
     })
 
+    // Prompt guide markdown rendering with collapsible sections
     // Collapsible animation logic
     var renderer = new marked.Renderer();
     renderer.link = function(href, title, text) {
@@ -260,6 +277,13 @@
             </div>
         </template>
 
+        <div class="header margin-top">Samtaler</div>
+        <div class="menuItem-list">
+            <a href="#" @click.prevent="loadConversation(x)" v-for="x in [0,1,2,3,4,5,6]">
+                <div><i class="fa-regular fa-message"></i> Samtale {{ x+1 }} <span class="gpt-label">Broen</span></div>
+            </a>
+        </div>
+
         <div class="header margin-top">Kom godt i gang</div>
         <div class="menuItem-list">
             <a href="#" @click="infobarVisible = !infobarVisible" :class="{'selected': infobarVisible}">
@@ -286,7 +310,9 @@
     </div>
 
     <div class="content">
-        <router-view ref="currentGPT"></router-view>
+        <router-view v-slot="{ Component }">
+            <component :is="Component" ref="currentGPT" />
+        </router-view>
     </div>
 
     <div class="toggleSidebarButton" @click="sidebarVisible = !sidebarVisible">
@@ -387,7 +413,7 @@
         .menuItem-list a.selected {
             background-color: #0000000a;
         }
-        .menuItem-list span > i {
+        .menuItem-list span > i, .menuItem-list div > i {
             width: 1.6rem;
             margin-right: 0.5rem;
             font-size: 0.8em;
@@ -395,7 +421,7 @@
             transition: opacity 0.2s;
             transform: translateY(-0.05rem);
         }
-        .menuItem-list a:hover > span > i {
+        .menuItem-list a:hover > span > i, .menuItem-list a:hover > div > i {
             opacity: 0.8;
         }
         .menuItem-list .tooltip {
@@ -419,6 +445,13 @@
             visibility: visible;
             opacity: 1;
             transition-delay: 0.5s;
+        }
+        .menuItem-list a .gpt-label {
+            visibility: visible;
+            opacity: 0.6;
+            font-size: 0.8em;
+            float: right;
+            transform: translateY(0.35rem)
         }
     .sidebar .userinfoContainer {
         margin-top: auto;
