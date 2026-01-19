@@ -1,33 +1,29 @@
 <script setup>
-import { ref } from 'vue'
-import { getUserInfo } from '../keycloakService'
+    import { ref } from 'vue'
+    import { getUserInfo } from '../keycloakService'
 
-const userInfo = ref(null)
+    const userInfo = ref(null)
 
-getUserInfo().then(info => {
+    getUserInfo().then(info => {
         userInfo.value = info;
         console.log('User Info:', userInfo.value);
-}).catch(error => {
-      console.error('Error fetching user info:', error)
-})
+    }).catch(error => {
+        console.error('Error fetching user info:', error)
+    })
+
+    const first_and_last_name = (fullName) => {
+        if (!fullName) return ''
+        const names = fullName.trim().split(' ')
+        if (names.length === 1) return names[0]
+        return `${names[0]} ${names[names.length - 1]}`
+    }
 </script>
 
 <template>
-  <div class="login-container">
-    <h2>Login Test</h2>
-    <p v-if="!userInfo">Please log in to access the dashboard.</p>
-    <div v-else>
-        Name: {{ userInfo.name }}<br/>
-        Email: {{ userInfo.email }}
-    </div>
-  </div>
+    <template v-if="!userInfo">
+        Gæst
+    </template>
+    <template v-else>
+        {{ first_and_last_name(userInfo.name) }}
+    </template>
 </template>
-
-<style scope>
-.login-container {
-  max-width: 400px;
-  margin: 1rem auto;
-  padding: 1rem;
-  text-align: center;
-}
-</style>

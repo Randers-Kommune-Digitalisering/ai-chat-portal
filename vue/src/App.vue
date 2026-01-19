@@ -6,7 +6,7 @@
     import gpts from '@/assets/gpts.json'
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
-    import Login from '@/components/Login.vue'
+    import UserInfo from '@/components/Login.vue'
 
     const { cookies } = useCookies()
     const currentGPT = ref(null)
@@ -204,7 +204,6 @@
     })
 </script>
 <template>
-    <Login />
     <WelcomeScreen />
 
     <div :class="['sidebar', { 'hidden': !sidebarVisible }]" >
@@ -228,6 +227,7 @@
             <div class="header margin-top">Favoritter</div>
             <div class="menuItem-list favorites">
                 <router-link v-for="assistant in favoriteAssistants" :key="assistant.name" :to="assistant.route">
+                    <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
                     <span>{{ assistant.name }}</span>
                     <i class="fa-solid fa-star" @click="toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
@@ -255,7 +255,13 @@
                 <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
             </a>
         </div>
-    
+
+        <div class="userinfoContainer">
+            <div>
+                <span><i class="fa-solid fa-user"></i></span>
+                <UserInfo />
+            </div>
+        </div>
     </div><!-- /sidebar -->
     
     <div :class="['infobar', { 'hidden': !infobarVisible }]">
@@ -351,7 +357,7 @@
             transition: color 0.2s;
         }
         .menuItem-list a .fa-star:hover {
-            color: rgb(187, 163, 27);
+            color: rgb(179, 158, 44);
             cursor: pointer;
         }
         .menuItem-list a.router-link-active {
@@ -400,6 +406,28 @@
             opacity: 1;
             transition-delay: 0.5s;
         }
+    .sidebar .userinfoContainer {
+        margin-top: auto;
+        width: 100%;
+        padding: 1rem;
+    }
+        .sidebar .userinfoContainer > div {
+            width: 100%;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+            position: relative;
+            opacity: 1;
+        }
+        .sidebar .userinfoContainer > div > span > i {
+            width: 1.6rem;
+            margin-right: 0.5rem;
+            font-size: 0.8em;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+            transform: translateY(-0.05rem);
+        }
+
 .content
 {
     width: 100%;
