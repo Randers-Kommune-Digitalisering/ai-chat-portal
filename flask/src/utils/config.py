@@ -12,6 +12,7 @@ POD_NAME = os.getenv('POD_NAME', 'pod_name_not_set')
 
 DISABLE_KEYCLOAK = os.getenv('DISABLE_KEYCLOAK', 'False').lower() in ('true', '1', 't')
 
+KEYCLOAK_REALM = os.environ["KEYCLOAK_REALM"].strip()
 KEYCLOAK_URL = os.environ["KEYCLOAK_URL"].strip()
 KEYCLOAK_CLIENT_ID = os.environ["KEYCLOAK_CLIENT_ID"].strip()
 KEYCLOAK_CLIENT_SECRET = os.environ["KEYCLOAK_CLIENT_SECRET"].strip()

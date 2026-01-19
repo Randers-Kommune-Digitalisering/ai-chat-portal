@@ -4,7 +4,7 @@ from authlib.integrations.flask_client import OAuth
 from healthcheck import HealthCheck
 from prometheus_client import generate_latest
 from utils.logging import set_logging_configuration, is_ready_gauge, last_updated_gauge
-from utils.config import DEBUG, PORT, POD_NAME, COOKIE_SECRET, KEYCLOAK_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET, DISABLE_KEYCLOAK
+from utils.config import DEBUG, PORT, POD_NAME, COOKIE_SECRET, KEYCLOAK_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET, KEYCLOAK_REALM, DISABLE_KEYCLOAK
 from api_endpoints import api_endpoints
 
 set_logging_configuration()
@@ -24,19 +24,19 @@ def create_app():
 
         oauth = OAuth(app)
 
-        oauth.register(name='keycloak', client_id=KEYCLOAK_CLIENT_ID, client_secret=KEYCLOAK_CLIENT_SECRET, server_metadata_url=f'{KEYCLOAK_URL.rstrip("/")}/.well-known/openid-configuration', client_kwargs={'scope': 'openid profile email'})
+        oauth.register(name='keycloak', client_id=KEYCLOAK_CLIENT_ID, client_secret=KEYCLOAK_CLIENT_SECRET, server_metadata_url=f'{KEYCLOAK_URL.rstrip("/")}/realms/{KEYCLOAK_REALM}/.well-known/openid-configuration', client_kwargs={'scope': 'openid profile email'})
 
         @app.before_request
         def check_authenticated():
-            if 'user' not in session and request.path not in ['/login', '/auth', '/healthz', '/metrics']:
+            if 'user' not in session and request.path not in ['/api/login', '/api/auth', '/healthz', '/metrics']:
                 return redirect(url_for("login"))
 
-        @app.route("/login")
+        @app.route("/api/login")
         def login():
             redirect_uri = url_for("auth", _external=True)
             return oauth.keycloak.authorize_redirect(redirect_uri)
 
-        @app.route("/auth")
+        @app.route("/api/auth")
         def auth():
             token = oauth.keycloak.authorize_access_token()
             session["user"] = token['userinfo']
