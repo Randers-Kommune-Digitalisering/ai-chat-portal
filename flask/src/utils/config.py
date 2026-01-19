@@ -6,10 +6,10 @@ load_dotenv()
 
 
 def _getenv_str(name: str, default: str = "") -> str:
-	value = os.getenv(name)
-	if value is None:
-		return default
-	return value.strip()
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip()
 
 
 DEBUG = os.getenv('DEBUG', 'False') in ['True', 'true']
