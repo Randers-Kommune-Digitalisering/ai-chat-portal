@@ -53,15 +53,15 @@
         saveFavoritesToCookies()
     }
 
-    async function loadConversation(id, gptId = null) {
+    async function loadConversation(id, gptId) {
         // Ensure the routed component ref is updated before calling exposed methods
         await nextTick()
 
+        // Then call loadConversation on the current GPT component (Portal.vue exposes this method)
         const instance = currentGPT.value
-        const fn = instance?.loadConversation ?? instance?.$?.exposed?.loadConversation
-
-        if (typeof fn === 'function') {
-            fn(id)
+        const functionCall = instance?.loadConversation ?? instance?.$?.exposed?.loadConversation
+        if (typeof functionCall === 'function') {
+            functionCall(id, gptId, userInfo.value?.email)
         } else {
             console.warn('Current GPT component does not have loadConversation method')
             console.log('Current GPT value:', instance)
@@ -286,7 +286,7 @@
 
         <div class="header margin-top">Samtaler</div>
         <div class="menuItem-list">
-            <a href="#" @click.prevent="loadConversation(index)" v-for="(conversation, index) in userConversations">
+            <a href="#" @click.prevent="loadConversation(conversation.id, conversation.gptId)" v-for="(conversation, index) in userConversations">
                 <div>
                     <i class="fa-regular fa-message"></i>
                     <span class="gpt-label">{{ assistants.filter(a => a.uid === conversation.gptId)[0]?.name }}</span>

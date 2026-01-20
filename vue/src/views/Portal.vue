@@ -30,14 +30,14 @@
         if (gptHost.includes('.')) return `https://${gptHost}/`
 
         const externalSuffix = isExternalUser.value ? '-ekstern' : ''
-        return `https://${gptHost}${externalSuffix}.data.randers.dk/`
+        return `http://localhost:3001/`  // `https://${gptHost}${externalSuffix}.data.randers.dk/`
     })
 
     watch(iframeSrc, () => {
         loading.value = true
     })
 
-    async function loadConversation(id) {
+    async function loadConversation(id, gptId, userEmail) {
         // This function can be expanded to send messages to the iframe
         console.log('Loading conversation with ID:', id)
         const targetWindow = iframeRef.value?.contentWindow
@@ -45,7 +45,7 @@
 
         const targetOrigin = new URL(iframeSrc.value).origin
         targetWindow.postMessage(
-            { type: "LOAD_CONVERSATION", conversationId: id },
+            { type: "LOAD_CONVERSATION", id: id, gptId: gptId, userEmail: userEmail },
             targetOrigin
         )
     }

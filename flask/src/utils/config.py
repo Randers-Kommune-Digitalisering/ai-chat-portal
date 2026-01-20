@@ -23,13 +23,12 @@ KEYCLOAK_URL = _getenv_str("KEYCLOAK_URL")
 KEYCLOAK_CLIENT_ID = _getenv_str("KEYCLOAK_CLIENT_ID")
 KEYCLOAK_CLIENT_SECRET = _getenv_str("KEYCLOAK_CLIENT_SECRET")
 COOKIE_SECRET = _getenv_str("COOKIE_SECRET")
-
 # Flask uses SECRET_KEY for signed cookies/sessions.
 # Keep COOKIE_SECRET for backwards compatibility, but also accept standard env names.
 SECRET_KEY = COOKIE_SECRET or _getenv_str("SECRET_KEY") or _getenv_str("FLASK_SECRET_KEY")
 
-# DB_USER = os.environ["DB_USER"].strip()
-# DB_PASS = os.environ["DB_PASS"].strip()
-# DB_HOST = os.environ["DB_HOST"].strip()
-# DB_PORT = os.environ["DB_PORT"].strip()
-# DB_DATABASE = os.environ["DB_DATABASE"].strip()
+POSTGRES_USER = os.environ.get('POSTGRES_USER', 'postgres').strip()
+POSTGRES_PASS = os.environ.get('POSTGRES_PASS', 'mysecretpassword').strip()
+POSTGRES_HOST = os.environ.get('POSTGRES_HOST', 'localhost').strip()
+POSTGRES_PORT = os.environ.get('POSTGRES_PORT', '5432').strip()
+POSTGRES_DB = os.environ.get('POSTGRES_DB', 'ai_chat_db').strip()
