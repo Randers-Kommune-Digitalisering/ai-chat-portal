@@ -1,6 +1,6 @@
 <script setup>
     import { ref, onMounted } from 'vue'
-    import { fetchUserInfo } from '../keycloakService'
+    import { fetchUserInfo } from '@/services/keycloakService'
 
     defineProps(
         {

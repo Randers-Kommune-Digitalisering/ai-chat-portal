@@ -7,9 +7,11 @@
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
     import UserInfo from '@/components/Login.vue'
+    import { fetchConversations } from '@/services/backend-service'
 
     const { cookies } = useCookies()
     const userInfo = ref(null)
+    const userConversations = ref([])
     const currentGPT = ref(null)
     const sidebarVisible = ref(true)
     const infobarVisible = ref(false)
@@ -86,6 +88,11 @@
         } catch (e) {
             console.error('Error fetching user info (from parent):', e)
         }
+
+        // Fetch conversations
+        const conversations = await fetchConversations(userInfo.value)
+        console.log('Fetched conversations:', conversations)
+        userConversations.value = conversations
     })
 
     // Prompt guide markdown rendering with collapsible sections
@@ -279,8 +286,12 @@
 
         <div class="header margin-top">Samtaler</div>
         <div class="menuItem-list">
-            <a href="#" @click.prevent="loadConversation(x)" v-for="x in [0,1,2,3,4,5,6]">
-                <div><i class="fa-regular fa-message"></i> Samtale {{ x+1 }} <span class="gpt-label">Broen</span></div>
+            <a href="#" @click.prevent="loadConversation(index)" v-for="(conversation, index) in userConversations">
+                <div>
+                    <i class="fa-regular fa-message"></i>
+                    <span class="gpt-label">{{ assistants.filter(a => a.uid === conversation.gptId)[0]?.name }}</span>
+                    <span class="conversation-title">{{ conversation.title }}</span>
+                </div>
             </a>
         </div>
 
@@ -446,12 +457,17 @@
             opacity: 1;
             transition-delay: 0.5s;
         }
+        .menuItem-list a:has(.conversation-title) > div {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
         .menuItem-list a .gpt-label {
             visibility: visible;
             opacity: 0.6;
             font-size: 0.8em;
             float: right;
-            transform: translateY(0.35rem)
+            transform: translateY(0.35rem);
         }
     .sidebar .userinfoContainer {
         margin-top: auto;

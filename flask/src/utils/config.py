@@ -24,6 +24,10 @@ KEYCLOAK_CLIENT_ID = _getenv_str("KEYCLOAK_CLIENT_ID")
 KEYCLOAK_CLIENT_SECRET = _getenv_str("KEYCLOAK_CLIENT_SECRET")
 COOKIE_SECRET = _getenv_str("COOKIE_SECRET")
 
+# Flask uses SECRET_KEY for signed cookies/sessions.
+# Keep COOKIE_SECRET for backwards compatibility, but also accept standard env names.
+SECRET_KEY = COOKIE_SECRET or _getenv_str("SECRET_KEY") or _getenv_str("FLASK_SECRET_KEY")
+
 # DB_USER = os.environ["DB_USER"].strip()
 # DB_PASS = os.environ["DB_PASS"].strip()
 # DB_HOST = os.environ["DB_HOST"].strip()

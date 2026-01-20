@@ -39,13 +39,14 @@
 
     async function loadConversation(id) {
         // This function can be expanded to send messages to the iframe
-        console.log('Load conversation with ID:', id)
+        console.log('Loading conversation with ID:', id)
         const targetWindow = iframeRef.value?.contentWindow
         if (!targetWindow) return
 
+        const targetOrigin = new URL(iframeSrc.value).origin
         targetWindow.postMessage(
             { type: "LOAD_CONVERSATION", conversationId: id },
-            window.location.origin
+            targetOrigin
         )
     }
 
