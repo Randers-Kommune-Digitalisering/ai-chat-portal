@@ -1,8 +1,10 @@
 <script setup>
-    import { computed, onMounted, ref, watch } from 'vue'
+    import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+    import { fetchUserInfo } from '@/services/keycloakService'
 
     const loading = ref(true)
     const iframeRef = ref(null)
+    const userInfo = ref(null)
 
     const props = defineProps({
         gpt: {
@@ -33,9 +35,55 @@
         return `http://localhost:3001/`  // `https://${gptHost}${externalSuffix}.data.randers.dk/`
     })
 
+    const iframeOrigin = computed(() => {
+        try {
+            return iframeSrc.value ? new URL(iframeSrc.value).origin : null
+        } catch {
+            return null
+        }
+    })
+
+    const userEmail = computed(() => userInfo.value?.email ?? null)
+
     watch(iframeSrc, () => {
         loading.value = true
     })
+
+    async function ensureUserInfoLoaded() {
+        if (userInfo.value) return userInfo.value
+        try {
+            userInfo.value = await fetchUserInfo()
+        } catch (err) {
+            console.warn('Failed to fetch user info for iframe init:', err)
+        }
+        return userInfo.value
+    }
+
+    async function handleWindowMessage(event) {
+        const expectedOrigin = iframeOrigin.value
+        const iframeWindow = iframeRef.value?.contentWindow
+
+        // A) Security checks
+        if (!expectedOrigin) return
+        if (event.origin !== expectedOrigin) return
+        if (iframeWindow && event.source !== iframeWindow) return
+
+        // B) Payload checks
+        const data = event.data
+        if (!data || typeof data !== 'object') return
+        if (data.type !== 'IFRAME_READY') return
+
+        // C) Reply with initial data
+        await ensureUserInfoLoaded()
+        iframeWindow?.postMessage(
+            {
+                type: 'PARENT_INIT',
+                version: 1,
+                userEmail: userEmail.value,
+            },
+            expectedOrigin
+        )
+    }
 
     async function loadConversation(id, gptId, userEmail) {
         // This function can be expanded to send messages to the iframe
@@ -52,6 +100,15 @@
 
     defineExpose({
         loadConversation
+    })
+
+    onMounted(async () => {
+        window.addEventListener('message', handleWindowMessage)
+        await ensureUserInfoLoaded()
+    })
+
+    onBeforeUnmount(() => {
+        window.removeEventListener('message', handleWindowMessage)
     })
 </script>
 

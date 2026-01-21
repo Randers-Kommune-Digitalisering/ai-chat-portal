@@ -22,7 +22,8 @@ def get_db_client():
 
 
 def init_db_on_startup() -> None:
-    """Ensure the Postgres database + tables exist.
+    """
+    Ensure the Postgres database + tables exist.
 
     - Creates the database if it doesn't exist yet.
     - Creates SQLAlchemy tables (idempotent) based on models.Base metadata.
@@ -48,10 +49,15 @@ def init_db_on_startup() -> None:
 
 def get_user_conversations(session, user_email) -> list[Conversation]:
     try:
-        conversations = session.query(Conversation).filter(
-            Conversation.user_email == user_email,
-            Conversation.is_active
-        ).all()
+        conversations = (
+            session.query(Conversation)
+            .filter(
+                Conversation.user_email == user_email,
+                Conversation.is_active
+            )
+            .order_by(Conversation.updated_at.desc())
+            .all()
+        )
         return conversations
     except Exception as e:
         logger.error(f"Error fetching conversations for user {user_email}: {e}")
