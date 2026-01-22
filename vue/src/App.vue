@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, computed, onMounted, nextTick, watch } from 'vue'
+    import { ref, computed, onMounted, nextTick, watch, toRaw } from 'vue'
     import { useRouter, useRoute } from 'vue-router'
     import { useCookies } from 'vue3-cookies'
     import { marked } from 'marked'
@@ -25,16 +25,18 @@
     const route = useRoute()
 
     function syncCurrentGPTNameIdFromRoute() {
-        const gptParam = route.params?.gpt
+        // NOTE: `route.params` is a reactive Proxy; logging it directly can appear empty due to lazy console evaluation.
+        const gptParam = (toRaw(route.params) ?? {}).gpt
         const uid = Array.isArray(gptParam) ? gptParam[0] : gptParam
         currentGPTNameId.value = typeof uid === 'string' ? uid : ''
         currentConversationId.value = null
     }
 
     watch(
-        () => route.params?.gpt,
+        () => (toRaw(route.params) ?? {}).gpt,
         () => syncCurrentGPTNameIdFromRoute(),
-        { immediate: true }
+        // `flush: 'post'` helps when the initial navigation resolves just after mount.
+        { immediate: true, flush: 'post' }
     )
 
     // Assistants loaded from gpts.json
@@ -111,6 +113,32 @@
         }
     }
 
+    async function clearCurrentConversation() {
+        currentConversationId.value = null
+        isLoadingConversation.value = false
+
+        const instance = currentGPT.value
+        const functionCall = instance?.clearConversation ?? instance?.$?.exposed?.clearConversation
+        if (typeof functionCall === 'function') {
+            await functionCall()
+        } else {
+            console.warn('Current GPT component does not have clearConversation method')
+        }
+    }
+
+    async function onAssistantClick(assistant, event) {
+        // If the user clicks the currently selected GPT, clear the current conversation in the Portal iframe.
+        if (assistant?.uid && assistant.uid === currentGPTNameId.value) {
+            event?.preventDefault?.()
+            await clearCurrentConversation()
+            return
+        }
+
+        // Normal navigation: reset selected conversation immediately for UI.
+        currentConversationId.value = null
+        currentGPTNameId.value = assistant?.uid ?? ''
+    }
+
     function onIframeReady() {
         // Called when iframe signals it is ready
         console.log('Iframe ready signal received in App.vue')
@@ -124,13 +152,19 @@
     }
 
     onMounted(async () => {
-        syncCurrentGPTNameIdFromRoute()
+        // Ensure the initial navigation has finished before reading params.
+        await router.isReady()
+        // syncCurrentGPTNameIdFromRoute()
+
+        const paramsSnapshot = { ...(toRaw(route.params) ?? {}) }
+        const gptParam = paramsSnapshot.gpt
+        console.log('Initial GPT set:', gptParam)
 
         // Load favorites from cookies
         loadFavoritesFromCookies()
         if (window.innerWidth < 850) 
             sidebarVisible.value = false
-        
+
         window.addEventListener('resize', () => {
             sidebarVisible.value = window.innerWidth >= 850
         })
@@ -310,7 +344,11 @@
         <template v-if="stickyAssistants.length > 0">
             <div class="no-header"></div>
             <div class="menuItem-list stickies">
-                <router-link v-for="assistant in stickyAssistants" :key="assistant.name" :to="assistant.route">
+                <router-link
+                v-for="assistant in stickyAssistants"
+                :key="assistant.name"
+                :to="assistant.route"
+                @click="onAssistantClick(assistant, $event)">
                     <span>{{ assistant.name }}</span>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
@@ -320,10 +358,14 @@
         <template v-if="favoriteAssistants.length > 0">
             <div class="header margin-top">Favoritter</div>
             <div class="menuItem-list favorites">
-                <router-link v-for="assistant in favoriteAssistants" :key="assistant.name" :to="assistant.route" @click="currentGPTNameId = assistant.uid">
+                <router-link
+                v-for="assistant in favoriteAssistants"
+                :key="assistant.name"
+                :to="assistant.route"
+                @click="onAssistantClick(assistant, $event)">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
                     <span>{{ assistant.name }}</span>
-                    <i class="fa-solid fa-star" @click="toggleFavorite(assistant)"></i>
+                    <i class="fa-solid fa-star" @click.stop="toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
@@ -332,9 +374,13 @@
         <template v-if="nonFavoriteAssistants.length > 0">
             <div :class="['header', 'margin-top']">{{ favoriteAssistants.length > 0 ? 'Flere ' : '' }}Assistenter</div>
             <div class="menuItem-list">
-                <router-link v-for="assistant in nonFavoriteAssistants" :key="assistant.name" :to="assistant.route" @click="currentGPTNameId = assistant.uid">
+                <router-link
+                v-for="assistant in nonFavoriteAssistants"
+                :key="assistant.name" 
+                :to="assistant.route"
+                @click="onAssistantClick(assistant, $event)">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <i class="fa-regular fa-star" @click="toggleFavorite(assistant)"></i>
+                    <i class="fa-regular fa-star" @click.stop="toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
@@ -342,10 +388,11 @@
 
         <div class="header margin-top">Samtaler</div>
         <div class="menuItem-list">
-            <a  href="#"
-                @click.prevent="loadConversation(conversation.id, conversation.gpt_id)"
-                v-for="conversation in userConversations"
-                :class="{'disabled': isLoadingConversation, 'selected': currentConversationId === conversation.id }">
+            <a 
+            href="#"
+            @click.prevent="loadConversation(conversation.id, conversation.gpt_id)"
+            v-for="conversation in userConversations"
+            :class="['conversation-link', {'disabled': isLoadingConversation, 'selected': currentConversationId === conversation.id }]">
                 <div>
                     <i class="fa-regular fa-message"></i>
                     <span class="gpt-label">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
@@ -356,10 +403,16 @@
 
         <div class="header margin-top">Kom godt i gang</div>
         <div class="menuItem-list">
-            <a href="#" @click="infobarVisible = !infobarVisible" :class="{'selected': infobarVisible}">
+            <a
+            href="#"
+            @click="infobarVisible = !infobarVisible"
+            :class="{'selected': infobarVisible}">
                 <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
             </a>
-            <a href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/" target="_blank" rel="noopener">
+            <a
+            href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/"
+            target="_blank"
+            rel="noopener">
                 <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
             </a>
         </div>
@@ -487,6 +540,9 @@
         }
         .menuItem-list a.selected {
             background-color: #0000000a;
+        }
+        .menuItem-list a.conversation-link.selected {
+            pointer-events: none;
         }
         .menuItem-list span > i, .menuItem-list div > i {
             width: 1.6rem;

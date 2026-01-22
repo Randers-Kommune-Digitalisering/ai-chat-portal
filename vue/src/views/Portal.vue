@@ -108,8 +108,21 @@
         )
     }
 
+    async function clearConversation() {
+        const targetWindow = iframeRef.value?.contentWindow
+        if (!targetWindow) return
+
+        const targetOrigin = new URL(iframeSrc.value).origin
+        targetWindow.postMessage(
+            { type: "CLEAR_CONVERSATION" },
+            targetOrigin
+        )
+    }
+
     defineExpose({
-        loadConversation, loading
+        loadConversation,
+        clearConversation,
+        loading,
     })
 
     onMounted(async () => {
