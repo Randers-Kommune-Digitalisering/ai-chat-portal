@@ -18,21 +18,15 @@ def status():
 @api_endpoints.route('/conversations', methods=['GET'])
 def get_conversations():
     user_info = session.get('user', {})
-    logger.info(f"User info from session: {user_info}")
-    session_db = None
     try:
-        session_db = db_client.get_session()
-        conversations = get_user_conversations(session_db, user_info.get('email'))
-        return jsonify({
-            "success": True,
-            "conversations": [conv.to_dict(include_messages=False) for conv in conversations]
-        })
+        logger.info(f"User info from session: {user_info}")
+        
+        with db_client.session_scope() as db_session:
+            conversations = get_user_conversations(db_session, user_info.get('email'))
+            return jsonify({
+                "success": True,
+                "conversations": [conv.to_dict(include_messages=False) for conv in conversations]
+            })
     except Exception as e:
         logger.error(f"Error retrieving conversations: {e}")
         return jsonify({"success": False, "message": "Failed to retrieve conversations"}), 500
-    finally:
-        try:
-            if session_db is not None:
-                session_db.close()
-        except Exception:
-            pass

@@ -13,6 +13,8 @@
         }
     })
 
+    const emit = defineEmits(['content-loaded', 'iframe-ready'])
+
     const hostname = ref('')
     if (typeof window !== 'undefined') {
         hostname.value = window.location.hostname
@@ -63,26 +65,34 @@
         const expectedOrigin = iframeOrigin.value
         const iframeWindow = iframeRef.value?.contentWindow
 
-        // A) Security checks
+        // Security checks
         if (!expectedOrigin) return
         if (event.origin !== expectedOrigin) return
         if (iframeWindow && event.source !== iframeWindow) return
 
-        // B) Payload checks
+        // Payload checks
         const data = event.data
         if (!data || typeof data !== 'object') return
-        if (data.type !== 'IFRAME_READY') return
 
-        // C) Reply with initial data
-        await ensureUserInfoLoaded()
-        iframeWindow?.postMessage(
-            {
-                type: 'PARENT_INIT',
-                version: 1,
-                userEmail: userEmail.value,
-            },
-            expectedOrigin
-        )
+        // Reply with user data when iframe is ready
+        if (data.type === 'IFRAME_READY') {
+            emit('iframe-ready')
+            await ensureUserInfoLoaded()
+            iframeWindow?.postMessage(
+                {
+                    type: 'PARENT_INIT',
+                    version: 1,
+                    userEmail: userEmail.value,
+                },
+                expectedOrigin
+            )
+        }
+
+        // Update content loading state (unlock UI)
+        if (data.type === 'IFRAME_CONTENT_LOADED') {
+            console.log('Iframe reported content loaded')
+            emit('content-loaded')
+        }
     }
 
     async function loadConversation(id, gptId, userEmail) {
@@ -99,7 +109,7 @@
     }
 
     defineExpose({
-        loadConversation
+        loadConversation, loading
     })
 
     onMounted(async () => {

@@ -1,5 +1,6 @@
 <script setup>
-    import { ref, computed, onMounted, nextTick } from 'vue'
+    import { ref, computed, onMounted, nextTick, watch } from 'vue'
+    import { useRouter, useRoute } from 'vue-router'
     import { useCookies } from 'vue3-cookies'
     import { marked } from 'marked'
     import RandersLogo from '@/components/Randers-logo.vue'
@@ -13,9 +14,28 @@
     const userInfo = ref(null)
     const userConversations = ref([])
     const currentGPT = ref(null)
+    const currentGPTNameId = ref('')
+    const currentConversationId = ref(null)
     const sidebarVisible = ref(true)
     const infobarVisible = ref(false)
     const userInfoRef = ref(null)
+    const isLoadingConversation = ref(false)
+    const isIframeReady = ref(false)
+    const router = useRouter()
+    const route = useRoute()
+
+    function syncCurrentGPTNameIdFromRoute() {
+        const gptParam = route.params?.gpt
+        const uid = Array.isArray(gptParam) ? gptParam[0] : gptParam
+        currentGPTNameId.value = typeof uid === 'string' ? uid : ''
+        currentConversationId.value = null
+    }
+
+    watch(
+        () => route.params?.gpt,
+        () => syncCurrentGPTNameIdFromRoute(),
+        { immediate: true }
+    )
 
     // Assistants loaded from gpts.json
     const assistants = ref(gpts.map(gpt => ({ ...gpt })))
@@ -54,21 +74,58 @@
     }
 
     async function loadConversation(id, gptId) {
-        // Ensure the routed component ref is updated before calling exposed methods
-        await nextTick()
+        currentConversationId.value = null
+        // Load GPT if not already loaded
+        if (currentGPTNameId.value !== gptId) {
+            let route = assistants.value.find(a => a.uid === gptId)?.route
+            if (route) {
+                currentGPTNameId.value = gptId
+                isLoadingConversation.value = true
+                console.log('Routing to GPT route:', route)
+                isIframeReady.value = false
+                await router.push(route)
+                await nextTick()
+            } else {
+                console.warn('No route found for GPT ID:', gptId)
+                return
+            }
+        }
+
+        // Wait until iframe is ready
+        while (!isIframeReady.value && currentGPT.value.loading) {
+            console.log('Waiting for iframe to be ready...')
+            await new Promise(resolve => setTimeout(resolve, 100))
+        }
+        isIframeReady.value = true
 
         // Then call loadConversation on the current GPT component (Portal.vue exposes this method)
         const instance = currentGPT.value
         const functionCall = instance?.loadConversation ?? instance?.$?.exposed?.loadConversation
         if (typeof functionCall === 'function') {
             functionCall(id, gptId, userInfo.value?.email)
+            isLoadingConversation.value = true
+            currentConversationId.value = id
         } else {
             console.warn('Current GPT component does not have loadConversation method')
             console.log('Current GPT value:', instance)
         }
     }
 
+    function onIframeReady() {
+        // Called when iframe signals it is ready
+        console.log('Iframe ready signal received in App.vue')
+        isIframeReady.value = true
+    }
+
+    function onContentLoaded() {
+        // Called when iframe signals content (conversation) is loaded
+        console.log('Content loaded signal received in App.vue')
+        isLoadingConversation.value = false
+    }
+
     onMounted(async () => {
+        syncCurrentGPTNameIdFromRoute()
+
         // Load favorites from cookies
         loadFavoritesFromCookies()
         if (window.innerWidth < 850) 
@@ -233,7 +290,6 @@
     }
 
     // Watch infobarVisible and markdown content
-    import { watch } from 'vue'
     watch(infobarVisible, (val) => {
         if (val) {
             setupCollapsibleAnimation()
@@ -264,7 +320,7 @@
         <template v-if="favoriteAssistants.length > 0">
             <div class="header margin-top">Favoritter</div>
             <div class="menuItem-list favorites">
-                <router-link v-for="assistant in favoriteAssistants" :key="assistant.name" :to="assistant.route">
+                <router-link v-for="assistant in favoriteAssistants" :key="assistant.name" :to="assistant.route" @click="currentGPTNameId = assistant.uid">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
                     <span>{{ assistant.name }}</span>
                     <i class="fa-solid fa-star" @click="toggleFavorite(assistant)"></i>
@@ -276,7 +332,7 @@
         <template v-if="nonFavoriteAssistants.length > 0">
             <div :class="['header', 'margin-top']">{{ favoriteAssistants.length > 0 ? 'Flere ' : '' }}Assistenter</div>
             <div class="menuItem-list">
-                <router-link v-for="assistant in nonFavoriteAssistants" :key="assistant.name" :to="assistant.route">
+                <router-link v-for="assistant in nonFavoriteAssistants" :key="assistant.name" :to="assistant.route" @click="currentGPTNameId = assistant.uid">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
                     <i class="fa-regular fa-star" @click="toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
@@ -286,10 +342,13 @@
 
         <div class="header margin-top">Samtaler</div>
         <div class="menuItem-list">
-            <a href="#" @click.prevent="loadConversation(conversation.id, conversation.gptId)" v-for="(conversation, index) in userConversations">
+            <a  href="#"
+                @click.prevent="loadConversation(conversation.id, conversation.gpt_id)"
+                v-for="conversation in userConversations"
+                :class="{'disabled': isLoadingConversation, 'selected': currentConversationId === conversation.id }">
                 <div>
                     <i class="fa-regular fa-message"></i>
-                    <span class="gpt-label">{{ assistants.filter(a => a.uid === conversation.gptId)[0]?.name }}</span>
+                    <span class="gpt-label">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
                     <span class="conversation-title">{{ conversation.title }}</span>
                 </div>
             </a>
@@ -322,7 +381,7 @@
 
     <div class="content">
         <router-view v-slot="{ Component }">
-            <component :is="Component" ref="currentGPT" />
+            <component :is="Component" ref="currentGPT" @content-loaded="onContentLoaded" @iframe-ready="onIframeReady" />
         </router-view>
     </div>
 
@@ -398,6 +457,11 @@
             border-radius: 0.5rem;
             transition: background-color 0.2s;
             position: relative;
+            transition: opacity 0.1s;
+        }
+        .menuItem-list a.disabled {
+            pointer-events: none;
+            opacity: 0.6;
         }
         .menuItem-list a .fa-star {
             color: rgb(152, 132, 21);
