@@ -186,6 +186,13 @@
         userConversations.value = conversations
     })
 
+    const addConversation = (conversation) => {
+        if (!conversation || !conversation.id || !conversation.gpt_id || !conversation.title) return
+        userConversations.value.unshift(conversation)
+        currentConversationId.value = conversation.id
+        console.log('Conversation list after adding new conversation:', userConversations.value)
+    }
+
     // Prompt guide markdown rendering with collapsible sections
     // Collapsible animation logic
     var renderer = new marked.Renderer();
@@ -364,8 +371,7 @@
                 :to="assistant.route"
                 @click="onAssistantClick(assistant, $event)">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <span>{{ assistant.name }}</span>
-                    <i class="fa-solid fa-star" @click.stop="toggleFavorite(assistant)"></i>
+                    <i class="fa-solid fa-star" @click.stop="$event?.preventDefault?.();toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
@@ -380,7 +386,7 @@
                 :to="assistant.route"
                 @click="onAssistantClick(assistant, $event)">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <i class="fa-regular fa-star" @click.stop="toggleFavorite(assistant)"></i>
+                    <i class="fa-regular fa-star" @click.stop="$event?.preventDefault?.();toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
@@ -434,7 +440,7 @@
 
     <div class="content">
         <router-view v-slot="{ Component }">
-            <component :is="Component" ref="currentGPT" @content-loaded="onContentLoaded" @iframe-ready="onIframeReady" />
+            <component :is="Component" ref="currentGPT" @content-loaded="onContentLoaded" @iframe-ready="onIframeReady" @new-conversation="addConversation" />
         </router-view>
     </div>
 

@@ -20,7 +20,7 @@ def get_conversations():
     user_info = session.get('user', {})
     try:
         logger.info(f"User info from session: {user_info}")
-        
+
         with db_client.session_scope() as db_session:
             conversations = get_user_conversations(db_session, user_info.get('email'))
             return jsonify({

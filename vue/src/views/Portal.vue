@@ -13,7 +13,7 @@
         }
     })
 
-    const emit = defineEmits(['content-loaded', 'iframe-ready'])
+    const emit = defineEmits(['content-loaded', 'iframe-ready', 'new-conversation'])
 
     const hostname = ref('')
     if (typeof window !== 'undefined') {
@@ -89,9 +89,15 @@
         }
 
         // Update content loading state (unlock UI)
-        if (data.type === 'IFRAME_CONTENT_LOADED') {
+        else if (data.type === 'IFRAME_CONTENT_LOADED') {
             console.log('Iframe reported content loaded')
             emit('content-loaded')
+        }
+
+        else if (data.type === 'NEW_CONVERSATION') {
+            console.log('Iframe reported new conversation started')
+            console.log('Conversation data:', data.conversation)
+            emit('new-conversation', data.conversation)
         }
     }
 
