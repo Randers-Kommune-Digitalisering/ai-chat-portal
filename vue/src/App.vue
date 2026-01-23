@@ -23,7 +23,7 @@
     const isIframeReady = ref(false)
     const router = useRouter()
     const route = useRoute()
-    const showConversationDropdown = ref(false)
+    const showConversationDropdownId = ref(false)
 
 
     function syncCurrentGPTNameIdFromRoute() {
@@ -170,15 +170,15 @@
     }
 
     function closeConversationDropdownOnOutsideClick(event) {
-        if (!showConversationDropdown.value) return
+        if (!showConversationDropdownId.value) return
         const target = event?.target
         if (!(target instanceof Element)) {
-            showConversationDropdown.value = false
+            showConversationDropdownId.value = null
             return
         }
         // Keep open when clicking the dropdown itself or its toggle (ellipsis).
         if (target.closest('.dropdown') || target.closest('.options-label')) return
-        showConversationDropdown.value = false
+        showConversationDropdownId.value = null
     }
 
     onMounted(async () => {
@@ -406,9 +406,9 @@
                 v-for="assistant in favoriteAssistants"
                 :key="assistant.name"
                 :to="assistant.route"
-                @click="onAssistantClick(assistant, $event)">
+                @click.stop="onAssistantClick(assistant, $event)">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <i class="fa-solid fa-star" @click.stop="$event?.preventDefault?.();toggleFavorite(assistant)"></i>
+                    <i class="fa-solid fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
@@ -421,9 +421,9 @@
                 v-for="assistant in nonFavoriteAssistants"
                 :key="assistant.name" 
                 :to="assistant.route"
-                @click="onAssistantClick(assistant, $event)">
+                @click.stop.prevent="onAssistantClick(assistant, $event)">
                     <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <i class="fa-regular fa-star" @click.stop="$event?.preventDefault?.();toggleFavorite(assistant)"></i>
+                    <i class="fa-regular fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
                     <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
@@ -439,10 +439,10 @@
                 <div>
                     <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
                     <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
-                    <span @click.prevent="showConversationDropdown = !showConversationDropdown" class="options-label" v-else><i class="fa-solid fa-ellipsis-vertical"></i></span>
-                    <div class="dropdown" v-if="currentConversationId === conversation.id && showConversationDropdown">
+                    <span @click.stop.prevent="showConversationDropdownId = showConversationDropdownId === conversation.id ? null : conversation.id" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
+                    <div class="dropdown" v-if="showConversationDropdownId === conversation.id" @click.stop>
                         <!--div class="dropdown-option">Omdøb samtale</div-->
-                        <div class="dropdown-option" @click="_disableConversation(conversation.id)">Slet samtale</div>
+                        <div class="dropdown-option" @click.stop="_disableConversation(conversation.id)">Slet samtale</div>
                     </div>
                     <span class="conversation-title">{{ conversation.title }}</span>
                 </div>
@@ -517,6 +517,7 @@
 }
 .sidebar.hidden {
     transform: translateX(-100%);
+    overflow-x: hidden;
 }
     .sidebar .no-header {
         margin-top: 0.6rem;
@@ -589,6 +590,15 @@
         }
         .menuItem-list a.selected {
             background-color: #0000000a;
+        }
+        .menuItem-list a.conversation-link:hover .gpt-label {
+            display: none;
+        }
+        .menuItem-list a.conversation-link:not(:hover) .options-label {
+            display: none;
+        }   
+        .menuItem-list a.conversation-link:hover .options-label, .menuItem-list a.conversation-link.selected .options-label {
+            display: block;
         }
         .menuItem-list a.conversation-link.selected {
             pointer-events: none;
