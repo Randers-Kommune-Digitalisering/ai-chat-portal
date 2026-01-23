@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, computed, onMounted, nextTick, watch, toRaw } from 'vue'
+    import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, toRaw } from 'vue'
     import { useRouter, useRoute } from 'vue-router'
     import { useCookies } from 'vue3-cookies'
     import { marked } from 'marked'
@@ -8,7 +8,7 @@
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
     import UserInfo from '@/components/Login.vue'
-    import { fetchConversations } from '@/services/backend-service'
+    import { fetchConversations, disableConversation } from '@/services/backend-service'
 
     const { cookies } = useCookies()
     const userInfo = ref(null)
@@ -23,6 +23,8 @@
     const isIframeReady = ref(false)
     const router = useRouter()
     const route = useRoute()
+    const showConversationDropdown = ref(false)
+
 
     function syncCurrentGPTNameIdFromRoute() {
         // NOTE: `route.params` is a reactive Proxy; logging it directly can appear empty due to lazy console evaluation.
@@ -151,7 +153,38 @@
         isLoadingConversation.value = false
     }
 
+    function _disableConversation(conversationId) {
+        disableConversation(conversationId)
+            .then(() => {
+                console.log('Conversation disabled:', conversationId)
+                // Remove from local list
+                userConversations.value = userConversations.value.filter(c => c.id !== conversationId)
+                // If it was the current conversation, clear it
+                if (currentConversationId.value === conversationId) {
+                    clearCurrentConversation()
+                }
+            })
+            .catch(err => {
+                console.error('Error disabling conversation:', err)
+            })
+    }
+
+    function closeConversationDropdownOnOutsideClick(event) {
+        if (!showConversationDropdown.value) return
+        const target = event?.target
+        if (!(target instanceof Element)) {
+            showConversationDropdown.value = false
+            return
+        }
+        // Keep open when clicking the dropdown itself or its toggle (ellipsis).
+        if (target.closest('.dropdown') || target.closest('.options-label')) return
+        showConversationDropdown.value = false
+    }
+
     onMounted(async () => {
+        // Close the conversation dropdown when clicking anywhere outside it.
+        document.addEventListener('click', closeConversationDropdownOnOutsideClick)
+
         // Ensure the initial navigation has finished before reading params.
         await router.isReady()
         // syncCurrentGPTNameIdFromRoute()
@@ -184,6 +217,10 @@
         const conversations = await fetchConversations(userInfo.value)
         console.log('Fetched conversations:', conversations)
         userConversations.value = conversations
+    })
+
+    onBeforeUnmount(() => {
+        document.removeEventListener('click', closeConversationDropdownOnOutsideClick)
     })
 
     const addConversation = (conversation) => {
@@ -394,14 +431,19 @@
 
         <div class="header margin-top">Samtaler</div>
         <div class="menuItem-list">
-            <a 
+            <a
             href="#"
-            @click.prevent="loadConversation(conversation.id, conversation.gpt_id)"
+            @click.prevent="currentConversationId !== conversation.id ? loadConversation(conversation.id, conversation.gpt_id) : null"
             v-for="conversation in userConversations"
-            :class="['conversation-link', {'disabled': isLoadingConversation, 'selected': currentConversationId === conversation.id }]">
+            :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id }]">
                 <div>
-                    <i class="fa-regular fa-message"></i>
-                    <span class="gpt-label">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
+                    <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
+                    <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
+                    <span @click.prevent="showConversationDropdown = !showConversationDropdown" class="options-label" v-else><i class="fa-solid fa-ellipsis-vertical"></i></span>
+                    <div class="dropdown" v-if="currentConversationId === conversation.id && showConversationDropdown">
+                        <!--div class="dropdown-option">Omdøb samtale</div-->
+                        <div class="dropdown-option" @click="_disableConversation(conversation.id)">Slet samtale</div>
+                    </div>
                     <span class="conversation-title">{{ conversation.title }}</span>
                 </div>
             </a>
@@ -471,6 +513,7 @@
     color: rgb(49, 51, 63);
     transition: transform 0.4s ease-in-out;
     z-index: 1;
+    user-select: none;
 }
 .sidebar.hidden {
     transform: translateX(-100%);
@@ -558,7 +601,7 @@
             transition: opacity 0.2s;
             transform: translateY(-0.05rem);
         }
-        .menuItem-list a:hover > span > i, .menuItem-list a:hover > div > i {
+        .menuItem-list a:not(.conversation-link):hover > span > i, .menuItem-list a:not(.conversation-link):hover > div > i {
             opacity: 0.8;
         }
         .menuItem-list .tooltip {
@@ -594,6 +637,47 @@
             font-size: 0.8em;
             float: right;
             transform: translateY(0.35rem);
+        }
+        .menuItem-list a .options-label {
+            visibility: visible;
+            font-size: 1em;
+            float: right;
+            pointer-events: auto;
+            text-align: center;
+        }        
+        .menuItem-list a .options-label > i {
+            transform: translateX(0.5rem);
+        }
+        .menuItem-list a .options-label:hover > i {
+            opacity: 0.95;
+        }
+    .menuItem-list a .dropdown {
+        position: absolute;
+        right: 0;
+        top: 0;
+        transform: translate(80%, -100%);
+
+        background-color: #FFFEFA;
+        border: 1px solid #ddd;
+        border-radius: 0.5rem;
+        box-shadow: 0 0 2rem rgba(0, 0, 0, 0.05);
+        z-index: 13;
+        width: max-content;
+        min-width: 14rem;
+        pointer-events: visible;
+
+        font-size: 0.9em;
+        display: flex;
+        flex-direction: column;
+    }
+        .menuItem-list a .dropdown .dropdown-option {
+            padding: 0.6rem 1rem;
+            border-radius: 0.3rem;
+            transition: background-color 0.2s;
+            cursor: pointer;
+        }
+        .menuItem-list a .dropdown .dropdown-option:hover {
+            background-color: #0000000a;
         }
     .sidebar .userinfoContainer {
         margin-top: auto;
@@ -844,6 +928,13 @@
         .menuItem-list a.selected {
             background-color: #00000032;
             outline: 0.1rem solid #00000000;
+        }
+    .menuItem-list a .dropdown {
+        background-color: #222326;
+        border: 1px solid rgba(255,255,255,0.08);
+    }
+        .menuItem-list a .dropdown .dropdown-option:hover {
+            background-color: #7d7d7d0c;
         }
     .toggleSidebarButton {
         background-color: #2c2c2f;

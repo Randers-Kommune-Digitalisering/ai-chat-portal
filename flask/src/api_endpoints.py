@@ -1,6 +1,6 @@
 from flask import session
 import logging
-from utils.db_controller import get_db_client, get_user_conversations
+from utils.db_controller import get_db_client, get_user_conversations, disable_user_conversation
 
 from flask import Blueprint, jsonify
 
@@ -30,3 +30,20 @@ def get_conversations():
     except Exception as e:
         logger.error(f"Error retrieving conversations: {e}")
         return jsonify({"success": False, "message": "Failed to retrieve conversations"}), 500
+
+
+@api_endpoints.route('/conversations/<conversation_id>', methods=['DELETE'])
+def disable_conversation(conversation_id):
+    user_info = session.get('user', {})
+    try:
+        logger.info(f"User info from session: {user_info}")
+
+        with db_client.session_scope() as db_session:
+            success = disable_user_conversation(db_session, user_info.get('email'), conversation_id)
+            if success:
+                return jsonify({"success": True, "message": "Conversation disabled successfully"})
+            else:
+                return jsonify({"success": False, "message": "Conversation not found"}), 404
+    except Exception as e:
+        logger.error(f"Error disabling conversation: {e}")
+        return jsonify({"success": False, "message": "Failed to disable conversation"}), 500

@@ -62,3 +62,26 @@ def get_user_conversations(session, user_email) -> list[Conversation]:
     except Exception as e:
         logger.error(f"Error fetching conversations for user {user_email}: {e}")
         return []
+
+def disable_user_conversation(session, user_email, conversation_id) -> bool:
+    try:
+        conversation = (
+            session.query(Conversation)
+            .filter(
+                Conversation.id == conversation_id,
+                Conversation.user_email == user_email,
+                Conversation.is_active
+            )
+            .first()
+        )
+
+        if conversation:
+            conversation.is_active = False
+            session.commit()
+            return True
+        else:
+            logger.warning(f"Conversation {conversation_id} not found for user {user_email}")
+            return False
+    except Exception as e:
+        logger.error(f"Error disabling conversation {conversation_id} for user {user_email}: {e}")
+        return False
