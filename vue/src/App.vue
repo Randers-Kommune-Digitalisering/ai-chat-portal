@@ -153,6 +153,13 @@
         isLoadingConversation.value = false
     }
 
+    function onChatCleared() {
+        console.log('Chat cleared signal received in App.vue')
+        currentConversationId.value = null
+        isLoadingConversation.value = false
+        showConversationDropdownId.value = null
+    }
+
     function _disableConversation(conversationId) {
         disableConversation(conversationId)
             .then(() => {
@@ -441,7 +448,7 @@
                     <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
                     <span @click.stop.prevent="showConversationDropdownId = showConversationDropdownId === conversation.id ? null : conversation.id" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
                     <div class="dropdown" v-if="showConversationDropdownId === conversation.id" @click.stop>
-                        <!--div class="dropdown-option">Omdøb samtale</div-->
+                        <!-- <div class="dropdown-option">Omdøb samtale</div> -->
                         <div class="dropdown-option" @click.stop="_disableConversation(conversation.id)">Slet samtale</div>
                     </div>
                     <span class="conversation-title">{{ conversation.title }}</span>
@@ -482,7 +489,7 @@
 
     <div class="content">
         <router-view v-slot="{ Component }">
-            <component :is="Component" ref="currentGPT" @content-loaded="onContentLoaded" @iframe-ready="onIframeReady" @new-conversation="addConversation" />
+            <component :is="Component" ref="currentGPT" @content-loaded="onContentLoaded" @iframe-ready="onIframeReady" @new-conversation="addConversation" @chat-cleared="onChatCleared" />
         </router-view>
     </div>
 

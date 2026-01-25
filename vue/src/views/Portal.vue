@@ -13,7 +13,7 @@
         }
     })
 
-    const emit = defineEmits(['content-loaded', 'iframe-ready', 'new-conversation'])
+    const emit = defineEmits(['content-loaded', 'iframe-ready', 'new-conversation', 'chat-cleared'])
 
     const hostname = ref('')
     if (typeof window !== 'undefined') {
@@ -98,6 +98,11 @@
             console.log('Iframe reported new conversation started')
             console.log('Conversation data:', data.conversation)
             emit('new-conversation', data.conversation)
+        }
+
+        else if (data.type === 'CHAT_CLEARED') {
+            console.log('Iframe reported chat cleared')
+            emit('chat-cleared')
         }
     }
 
