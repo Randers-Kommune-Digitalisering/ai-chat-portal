@@ -82,7 +82,6 @@
         }
     }
 
-
     function syncCurrentGPTNameIdFromRoute() {
         // NOTE: `route.params` is a reactive Proxy; logging it directly can appear empty due to lazy console evaluation.
         const gptParam = (toRaw(route.params) ?? {}).gpt
@@ -208,6 +207,7 @@
         // Called when iframe signals content (conversation) is loaded
         console.log('Content loaded signal received in App.vue')
         isLoadingConversation.value = false
+        sidebarVisible.value = window.innerWidth >= 850
     }
 
     function onChatCleared() {
@@ -215,6 +215,7 @@
         currentConversationId.value = null
         isLoadingConversation.value = false
         conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+        sidebarVisible.value = window.innerWidth >= 850
     }
 
     function _disableConversation(conversationId) {
@@ -263,9 +264,9 @@
         if (window.innerWidth < 850) 
             sidebarVisible.value = false
 
-        window.addEventListener('resize', () => {
-            sidebarVisible.value = window.innerWidth >= 850
-        })
+        // window.addEventListener('resize', () => {
+        //     sidebarVisible.value = window.innerWidth >= 850
+        // })
 
         // Load user info from UserInfo component
         try {
