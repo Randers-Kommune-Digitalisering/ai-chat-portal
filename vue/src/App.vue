@@ -67,18 +67,16 @@
             conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
             return
         }
-
         if (conversationDropdown.value.visible && conversationDropdown.value.id === conversationId) {
             conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
             return
         }
-
         const rect = target.getBoundingClientRect()
         conversationDropdown.value = {
             visible: true,
             id: conversationId,
-            x: rect.right + 8,
-            y: rect.top - 8,
+            x: rect.right - 28,
+            y: rect.top + 28,
         }
     }
 
@@ -507,7 +505,7 @@
             @mouseenter="showHoverTooltip($event, conversation.title)"
             @mouseleave="hideHoverTooltip"
             v-for="conversation in userConversations"
-            :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id }]">
+            :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
                 <div>
                     <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
                     <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
@@ -569,7 +567,7 @@
     <div
         v-if="conversationDropdown.visible"
         class="conversation-dropdown"
-        :style="{ left: (conversationDropdown.x - 35) + 'px', top: (conversationDropdown.y - 35) + 'px' }"
+        :style="{ left: conversationDropdown.x + 'px', top: conversationDropdown.y + 'px' }"
         @click.stop>
         <!-- <div class="dropdown-option">Omdøb samtale</div> -->
         <div class="dropdown-option" @click.stop="_disableConversation(conversationDropdown.id)">Slet samtale</div>
@@ -587,6 +585,7 @@
     bottom: 0;
     left: 0;
     width: 25rem;
+    max-width: 100%;
 
     background-color: #FEFCF7;
     border-right: 1px solid #eee;
@@ -752,6 +751,9 @@
             }
             .menuItem-list a.conversation-link.selected {
                 pointer-events: none;
+            }
+            .menuItem-list a.conversation-link.dropdown-open {
+                background-color: #0000000a;
             }
         .menuItem-list span > i, .menuItem-list div > i {
             width: 1.6rem;
@@ -1089,6 +1091,9 @@
         .menuItem-list a.selected {
             background-color: #00000032;
             outline: 0.1rem solid #00000000;
+        }
+        .menuItem-list a.conversation-link.dropdown-open {
+            background-color: #7d7d7d0c;
         }
     .menuItem-list a .dropdown {
         background-color: #222326;
