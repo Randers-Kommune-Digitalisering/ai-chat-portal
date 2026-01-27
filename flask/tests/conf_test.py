@@ -8,6 +8,7 @@ def pytest_configure():
     os.environ.setdefault("DEBUG", "False")
     os.environ.setdefault("POD_NAME", "test-pod")
     os.environ.setdefault("DISABLE_KEYCLOAK", "True")
+    os.environ.setdefault("COOKIE_SECRET", "test-secret-key")
 
 
 @pytest.fixture()
