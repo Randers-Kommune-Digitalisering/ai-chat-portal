@@ -1,3 +1,4 @@
+import os
 from flask import Flask, redirect, url_for, session, request
 from flask_cors import CORS
 from authlib.integrations.flask_client import OAuth
@@ -10,16 +11,46 @@ from api_endpoints import api_endpoints
 set_logging_configuration()
 
 
+def _minimal_userinfo(userinfo: dict | None) -> dict:
+    if not isinstance(userinfo, dict):
+        return {}
+    roles = (
+        userinfo.get('resource_access', {})
+        .get(KEYCLOAK_CLIENT_ID, {})
+        .get('roles', [])
+    )
+    if not isinstance(roles, list):
+        roles = []
+    return {
+        'name': userinfo.get('name'),
+        'email': userinfo.get('email'),
+        'roles': roles,
+    }
+
+
 def create_app():
     app = Flask(__name__, static_folder='dist')
-    CORS(app)
+    CORS(app, supports_credentials=True)
+
+    # Set up secret key for session management
+    if COOKIE_SECRET:
+        app.secret_key = COOKIE_SECRET
+    elif DISABLE_KEYCLOAK:
+        app.secret_key = "dev-secret-dummy-key"
 
     if DISABLE_KEYCLOAK:
+        # Dummy auth for development/testing without Keycloak
         @app.route('/api/userinfo')
         def user_info():
             user_info = {'name': 'Test Testsen', 'email': 'test@test.dk', 'roles': ['demo-role']}
+            if 'user' not in session:
+                session.clear()
+                session['user'] = user_info
             return user_info, 200
+
     else:
+        # Set up Keycloak OAuth
+        # Verify required environment variables
         missing = [
             name
             for name, value in (
@@ -44,7 +75,7 @@ def create_app():
 
         @app.before_request
         def check_authenticated():
-            if 'user' not in session and request.path not in ['/api/login', '/api/auth', '/healthz', '/metrics']:
+            if 'user' not in session and request.path not in ['/api/login', '/api/auth', '/api/userinfo', '/healthz', '/metrics']:
                 return redirect(url_for("login"))
 
         @app.route("/api/login")
@@ -55,15 +86,14 @@ def create_app():
         @app.route("/api/auth")
         def auth():
             token = oauth.keycloak.authorize_access_token()
-            session["user"] = token['userinfo']
+            # Store minimal user info to avoid exceeding browser cookie size limits
+            session["user"] = _minimal_userinfo(token.get('userinfo'))
             return redirect("/")
 
         @app.route('/api/userinfo')
         def user_info():
             if 'user' in session:
-                user_info = session['user']
-                user_info['roles'] = user_info.get('resource_access', {}).get(KEYCLOAK_CLIENT_ID, {}).get('roles', [])
-                return user_info, 200
+                return session['user'], 200
             else:
                 return redirect(url_for('login'))
 

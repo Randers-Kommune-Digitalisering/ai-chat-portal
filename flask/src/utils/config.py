@@ -16,7 +16,7 @@ DEBUG = os.getenv('DEBUG', 'False') in ['True', 'true']
 PORT = os.getenv('PORT', '8080')
 POD_NAME = os.getenv('POD_NAME', 'pod_name_not_set')
 
-DISABLE_KEYCLOAK = os.getenv('DISABLE_KEYCLOAK', 'True').lower() in ('true', '1', 't')
+DISABLE_KEYCLOAK = os.getenv('DISABLE_KEYCLOAK', 'False').lower() in ('true', '1', 't')
 
 KEYCLOAK_REALM = _getenv_str("KEYCLOAK_REALM")
 KEYCLOAK_URL = _getenv_str("KEYCLOAK_URL")
