@@ -47,23 +47,8 @@ def create_app():
     else:
         # Set up Keycloak OAuth
         # Verify required environment variables
-        missing = [
-            name
-            for name, value in (
-                ("COOKIE_SECRET", COOKIE_SECRET),
-                ("KEYCLOAK_URL", KEYCLOAK_URL),
-                ("KEYCLOAK_REALM", KEYCLOAK_REALM),
-                ("KEYCLOAK_CLIENT_ID", KEYCLOAK_CLIENT_ID),
-                ("KEYCLOAK_CLIENT_SECRET", KEYCLOAK_CLIENT_SECRET),
-            )
-            if not value
-        ]
-        if missing:
-            raise RuntimeError(
-                "Missing required environment variables for Keycloak auth: "
-                + ", ".join(missing)
-                + ". Set DISABLE_KEYCLOAK=true to run without Keycloak."
-            )
+        if not all([COOKIE_SECRET, KEYCLOAK_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET, KEYCLOAK_REALM]):
+            raise RuntimeError("Missing environment variable(s) for Keycloak - Set DISABLE_KEYCLOAK=true to run without Keycloak.")
 
         oauth = OAuth(app)
         oauth.register(name='keycloak', client_id=KEYCLOAK_CLIENT_ID, client_secret=KEYCLOAK_CLIENT_SECRET, server_metadata_url=f'{KEYCLOAK_URL.rstrip("/")}/realms/{KEYCLOAK_REALM}/.well-known/openid-configuration', client_kwargs={'scope': 'openid profile email'})
