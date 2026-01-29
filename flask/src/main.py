@@ -1,4 +1,3 @@
-import os
 from flask import Flask, redirect, url_for, session, request
 from flask_cors import CORS
 from authlib.integrations.flask_client import OAuth
@@ -69,7 +68,6 @@ def create_app():
                 + ". Set DISABLE_KEYCLOAK=true to run without Keycloak."
             )
 
-        app.secret_key = COOKIE_SECRET
         oauth = OAuth(app)
         oauth.register(name='keycloak', client_id=KEYCLOAK_CLIENT_ID, client_secret=KEYCLOAK_CLIENT_SECRET, server_metadata_url=f'{KEYCLOAK_URL.rstrip("/")}/realms/{KEYCLOAK_REALM}/.well-known/openid-configuration', client_kwargs={'scope': 'openid profile email'})
 
