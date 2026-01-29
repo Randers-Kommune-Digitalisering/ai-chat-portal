@@ -38,7 +38,7 @@ def create_app():
     elif DISABLE_KEYCLOAK:
         app.secret_key = "dev-secret-dummy-key"
 
-    if DISABLE_KEYCLOAK or os.getenv("PYTEST_CURRENT_TEST"):
+    if DISABLE_KEYCLOAK:
         # Dummy auth for development/testing without Keycloak
         @app.route('/api/userinfo')
         def user_info():
