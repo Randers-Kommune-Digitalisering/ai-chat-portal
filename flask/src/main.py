@@ -32,10 +32,7 @@ def create_app():
     CORS(app, supports_credentials=True)
 
     # Set up secret key for session management
-    if COOKIE_SECRET:
-        app.secret_key = COOKIE_SECRET
-    elif DISABLE_KEYCLOAK:
-        app.secret_key = "dev-secret-dummy-key"
+    app.secret_key = COOKIE_SECRET
 
     if DISABLE_KEYCLOAK:
         # Dummy auth for development/testing without Keycloak
