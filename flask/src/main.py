@@ -16,7 +16,7 @@ def _minimal_userinfo(userinfo: dict | None) -> dict:
     roles = (
         userinfo.get('resource_access', {})
         .get(KEYCLOAK_CLIENT_ID, {})
-        .get('roles', [])
+        .get('roles')
     )
     if not isinstance(roles, list):
         roles = []
