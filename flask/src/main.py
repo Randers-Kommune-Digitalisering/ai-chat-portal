@@ -19,7 +19,7 @@ def _minimal_userinfo(userinfo: dict | None) -> dict:
     roles = (
         userinfo.get('resource_access', {})
         .get(KEYCLOAK_CLIENT_ID, {})
-        .get('roles', [])
+        .get('roles')
     )
     if not isinstance(roles, list):
         roles = []
@@ -32,14 +32,10 @@ def _minimal_userinfo(userinfo: dict | None) -> dict:
 
 def create_app():
     app = Flask(__name__, static_folder='dist')
-    # Allow the browser to send/receive cookies (sessions) between frontend and backend
     CORS(app, supports_credentials=True)
 
     # Set up secret key for session management
-    if SECRET_KEY:
-        app.secret_key = SECRET_KEY
-    elif DISABLE_KEYCLOAK or os.getenv("PYTEST_CURRENT_TEST"):
-        app.secret_key = "dev-secret-dummy-key"
+    app.secret_key = COOKIE_SECRET
 
     if DISABLE_KEYCLOAK:
         # Dummy auth for development/testing without Keycloak
@@ -54,23 +50,8 @@ def create_app():
     else:
         # Set up Keycloak OAuth
         # Verify required environment variables
-        missing = [
-            name
-            for name, value in (
-                ("SECRET_KEY (or COOKIE_SECRET)", SECRET_KEY),
-                ("KEYCLOAK_URL", KEYCLOAK_URL),
-                ("KEYCLOAK_REALM", KEYCLOAK_REALM),
-                ("KEYCLOAK_CLIENT_ID", KEYCLOAK_CLIENT_ID),
-                ("KEYCLOAK_CLIENT_SECRET", KEYCLOAK_CLIENT_SECRET),
-            )
-            if not value
-        ]
-        if missing:
-            raise RuntimeError(
-                "Missing required environment variables for Keycloak auth: "
-                + ", ".join(missing)
-                + ". Set DISABLE_KEYCLOAK=true to run without Keycloak."
-            )
+        if not all([COOKIE_SECRET, KEYCLOAK_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET, KEYCLOAK_REALM]):
+            raise RuntimeError("Missing environment variable(s) for Keycloak - Set DISABLE_KEYCLOAK=true to run without Keycloak.")
 
         oauth = OAuth(app)
         oauth.register(name='keycloak', client_id=KEYCLOAK_CLIENT_ID, client_secret=KEYCLOAK_CLIENT_SECRET, server_metadata_url=f'{KEYCLOAK_URL.rstrip("/")}/realms/{KEYCLOAK_REALM}/.well-known/openid-configuration', client_kwargs={'scope': 'openid profile email'})
@@ -88,8 +69,7 @@ def create_app():
         @app.route("/api/auth")
         def auth():
             token = oauth.keycloak.authorize_access_token()
-            # Do NOT store the full Keycloak payload in cookie-based sessions
-            # as it can exceed browser cookie size limits
+            # Store minimal user info to avoid exceeding browser cookie size limits
             session["user"] = _minimal_userinfo(token.get('userinfo'))
             return redirect("/")
 
