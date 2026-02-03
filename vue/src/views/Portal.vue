@@ -34,7 +34,7 @@
         if (gptHost.includes('.')) return `https://${gptHost}/`
 
         const externalSuffix = isExternalUser.value ? '-ekstern' : ''
-        return `http://localhost:3001/`  // `https://${gptHost}${externalSuffix}.data.randers.dk/`
+        return `https://${gptHost}${externalSuffix}.data.randers.dk/`
     })
 
     const iframeOrigin = computed(() => {
