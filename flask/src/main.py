@@ -1,12 +1,10 @@
-import os
-
 from flask import Flask, redirect, url_for, session, request
 from flask_cors import CORS
 from authlib.integrations.flask_client import OAuth
 from healthcheck import HealthCheck
 from prometheus_client import generate_latest
 from utils.logging import set_logging_configuration, is_ready_gauge, last_updated_gauge
-from utils.config import DEBUG, PORT, POD_NAME, SECRET_KEY, KEYCLOAK_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET, KEYCLOAK_REALM, DISABLE_KEYCLOAK
+from utils.config import DEBUG, PORT, POD_NAME, COOKIE_SECRET, KEYCLOAK_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_CLIENT_SECRET, KEYCLOAK_REALM, DISABLE_KEYCLOAK
 from utils.db_controller import init_db_on_startup
 from api_endpoints import api_endpoints
 

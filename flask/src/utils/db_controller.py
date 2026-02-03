@@ -63,6 +63,7 @@ def get_user_conversations(session, user_email) -> list[Conversation]:
         logger.error(f"Error fetching conversations for user {user_email}: {e}")
         return []
 
+
 def disable_user_conversation(session, user_email, conversation_id) -> bool:
     try:
         conversation = (
