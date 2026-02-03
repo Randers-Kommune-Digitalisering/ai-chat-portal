@@ -499,7 +499,9 @@
 
         <div class="header margin-top">Samtaler</div>
         <div class="menuItem-list scrollable">
+            <span v-if="userConversations.length === 0" class="item disabled">Ingen historik</span>
             <a
+            v-else
             href="#"
             @click.prevent="currentConversationId !== conversation.id ? loadConversation(conversation.id, conversation.gpt_id) : null"
             @mouseenter="showHoverTooltip($event, conversation.title)"
@@ -702,7 +704,7 @@
     .conversation-dropdown .dropdown-option:hover {
         background-color: #0000000a;
     }
-        .menuItem-list a {
+        .menuItem-list a, .menuItem-list span.item {
             text-decoration: none;
             color: inherit;
             padding: 0.5rem 1rem;
@@ -711,7 +713,7 @@
             position: relative;
             transition: opacity 0.1s;
         }
-        .menuItem-list a.disabled {
+        .menuItem-list a.disabled, .menuItem-list span.item.disabled {
             pointer-events: none;
             opacity: 0.6;
         }
