@@ -1,6 +1,10 @@
 <script setup>
-    import { computed, onMounted, ref, watch } from 'vue';
+    import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+    import { fetchUserInfo } from '@/services/keycloakService'
+
     const loading = ref(true)
+    const iframeRef = ref(null)
+    const userInfo = ref(null)
 
     const props = defineProps({
         gpt: {
@@ -8,6 +12,8 @@
             default: 'randers-gpt'
         }
     })
+
+    const emit = defineEmits(['content-loaded', 'iframe-ready', 'new-conversation', 'chat-cleared'])
 
     const hostname = ref('')
     if (typeof window !== 'undefined') {
@@ -28,17 +34,122 @@
         if (gptHost.includes('.')) return `https://${gptHost}/`
 
         const externalSuffix = isExternalUser.value ? '-ekstern' : ''
-        return `https://${gptHost}${externalSuffix}.data.randers.dk/`
+        return `http://localhost:3001/`  // `https://${gptHost}${externalSuffix}.data.randers.dk/`
     })
+
+    const iframeOrigin = computed(() => {
+        try {
+            return iframeSrc.value ? new URL(iframeSrc.value).origin : null
+        } catch {
+            return null
+        }
+    })
+
+    const userEmail = computed(() => userInfo.value?.email ?? null)
 
     watch(iframeSrc, () => {
         loading.value = true
+    })
+
+    async function ensureUserInfoLoaded() {
+        if (userInfo.value) return userInfo.value
+        try {
+            userInfo.value = await fetchUserInfo()
+        } catch (err) {
+            console.warn('Failed to fetch user info for iframe init:', err)
+        }
+        return userInfo.value
+    }
+
+    async function handleWindowMessage(event) {
+        const expectedOrigin = iframeOrigin.value
+        const iframeWindow = iframeRef.value?.contentWindow
+
+        // Security checks
+        if (!expectedOrigin) return
+        if (event.origin !== expectedOrigin) return
+        if (iframeWindow && event.source !== iframeWindow) return
+
+        // Payload checks
+        const data = event.data
+        if (!data || typeof data !== 'object') return
+
+        // Reply with user data when iframe is ready
+        if (data.type === 'IFRAME_READY') {
+            emit('iframe-ready')
+            await ensureUserInfoLoaded()
+            iframeWindow?.postMessage(
+                {
+                    type: 'PARENT_INIT',
+                    version: 1,
+                    userEmail: userEmail.value,
+                },
+                expectedOrigin
+            )
+        }
+
+        // Update content loading state (unlock UI)
+        else if (data.type === 'IFRAME_CONTENT_LOADED') {
+            console.log('Iframe reported content loaded')
+            emit('content-loaded')
+        }
+
+        else if (data.type === 'NEW_CONVERSATION') {
+            console.log('Iframe reported new conversation started')
+            console.log('Conversation data:', data.conversation)
+            emit('new-conversation', data.conversation)
+        }
+
+        else if (data.type === 'CHAT_CLEARED') {
+            console.log('Iframe reported chat cleared')
+            emit('chat-cleared')
+        }
+    }
+
+    async function loadConversation(id, gptId, userEmail) {
+        // This function can be expanded to send messages to the iframe
+        console.log('Loading conversation with ID:', id)
+        const targetWindow = iframeRef.value?.contentWindow
+        if (!targetWindow) return
+
+        const targetOrigin = new URL(iframeSrc.value).origin
+        targetWindow.postMessage(
+            { type: "LOAD_CONVERSATION", id: id, gptId: gptId, userEmail: userEmail },
+            targetOrigin
+        )
+    }
+
+    async function clearConversation() {
+        const targetWindow = iframeRef.value?.contentWindow
+        if (!targetWindow) return
+
+        const targetOrigin = new URL(iframeSrc.value).origin
+        targetWindow.postMessage(
+            { type: "CLEAR_CONVERSATION" },
+            targetOrigin
+        )
+    }
+
+    defineExpose({
+        loadConversation,
+        clearConversation,
+        loading,
+    })
+
+    onMounted(async () => {
+        window.addEventListener('message', handleWindowMessage)
+        await ensureUserInfoLoaded()
+    })
+
+    onBeforeUnmount(() => {
+        window.removeEventListener('message', handleWindowMessage)
     })
 </script>
 
 <template>
     <div v-if="props.gpt" class="gpt-container">
         <iframe
+            ref="iframeRef"
             :src="iframeSrc"
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"
