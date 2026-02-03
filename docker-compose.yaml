@@ -10,6 +10,7 @@ services:
     environment:
       DEBUG: True
       CHOKIDAR_USEPOLLING: true
+      DISABLE_KEYCLOAK: "True"
     volumes:
       - ./vue:/app/vue:delegated
       - /app/vue/node_modules
