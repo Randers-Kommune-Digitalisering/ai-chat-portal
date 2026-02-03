@@ -19,12 +19,25 @@
     if (typeof window !== 'undefined') {
         hostname.value = window.location.hostname
     }
+
+    function deriveDomainFromHostname(currentHostname) {
+        const host = (currentHostname ?? '').trim().toLowerCase()
+        if (!host) return ''
+
+        // If the hostname has multiple subdomains (e.g. chat.data.randers.dk),
+        // drop the left-most label to get the base domain (data.randers.dk).
+        const parts = host.split('.').filter(Boolean)
+        if (parts.length >= 3) return parts.slice(1).join('.')
+        return host
+    }
+
+    const domain = computed(() => deriveDomainFromHostname(hostname.value))
+    const isExternalUser = computed(() => (hostname.value ?? '').includes('-ekstern.'))
+
     onMounted(() => {
         hostname.value = window.location.hostname
         console.log('Hostname:', hostname.value)
     })
-
-    const isExternalUser = computed(() => hostname.value === 'ai-ekstern.data.randers.dk')
 
     const iframeSrc = computed(() => {
         const gptHost = (props.gpt ?? '').trim()
@@ -34,7 +47,19 @@
         if (gptHost.includes('.')) return `https://${gptHost}/`
 
         const externalSuffix = isExternalUser.value ? '-ekstern' : ''
-        return `https://${gptHost}${externalSuffix}.data.randers.dk/`
+        const baseDomain = domain.value
+        if (!baseDomain) return ''
+        else if (baseDomain === 'localhost' || baseDomain.startsWith('127.')) {
+            return `http://localhost:3001/`
+        }
+        url = `https://${gptHost}${externalSuffix}.${baseDomain}/`
+        // Ensure `url` is a valid, parseable URL before returning it
+        try {
+            return new URL(url).toString()
+        } catch (err) {
+            console.warn('Invalid iframe URL derived:', url, err)
+            return ''
+        }
     })
 
     const iframeOrigin = computed(() => {
