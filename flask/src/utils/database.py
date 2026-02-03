@@ -101,9 +101,9 @@ class DatabaseClient:
                 raise ValueError("Database name is empty")
             # Prevent SQL injection / invalid identifiers in CREATE DATABASE.
             # If you need more permissive names, expand this validation carefully.
-            if not re.fullmatch(r"[A-Za-z0-9_]+", self.database):
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", self.database):
                 raise ValueError(
-                    "Invalid database name. Allowed: letters, digits, underscore. "
+                    "Invalid database name. Allowed: letters, digits, underscore, dash. "
                     f"Got: {self.database!r}"
                 )
 
