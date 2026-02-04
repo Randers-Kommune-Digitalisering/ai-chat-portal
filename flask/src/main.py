@@ -56,7 +56,8 @@ def create_app():
 
         @app.before_request
         def check_authenticated():
-            if 'user' not in session and request.path not in ['/api/login', '/api/auth', '/api/userinfo', '/healthz', '/metrics', '/assets/', '/favicon.ico']:
+            public_paths = ['/api/login', '/api/auth', '/api/userinfo', '/healthz', '/metrics', '/favicon.ico']
+            if 'user' not in session and request.path not in public_paths and not request.path.startswith('/assets/'):
                 return redirect(url_for("login"))
 
         @app.route("/api/login")
