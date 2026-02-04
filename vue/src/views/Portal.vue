@@ -52,7 +52,7 @@
         else if (baseDomain === 'localhost' || baseDomain.startsWith('127.')) {
             return `http://localhost:3001/`
         }
-        url = `https://${gptHost}${externalSuffix}.${baseDomain}/`
+        const url = `https://${gptHost}${externalSuffix}.${baseDomain}/`
         // Ensure `url` is a valid, parseable URL before returning it
         try {
             return new URL(url).toString()
