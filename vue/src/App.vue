@@ -768,29 +768,6 @@
         .menuItem-list a:not(.conversation-link):hover > span > i, .menuItem-list a:not(.conversation-link):hover > div > i {
             opacity: 0.8;
         }
-        /* .menuItem-list .tooltip {
-            visibility: hidden;
-            font-weight: 300;
-            font-size: 1.3rem;
-            padding: 0.75rem 1rem;
-            border-radius: 0.5rem;
-            background-color: #5d5d5de3;
-            color: white;
-
-            position: absolute;
-            left: calc(100% + 2rem);
-            top: 0;
-            pointer-events: none;
-            z-index: 2;
-            width: max-content;
-            max-width: 19.5rem;
-            white-space: wrap;
-        }
-        .menuItem-list a:hover .tooltip {
-            visibility: visible;
-            opacity: 1;
-            transition-delay: 0.5s;
-        } */
         .menuItem-list a:has(.conversation-title) > div {
             white-space: nowrap;
             overflow: hidden;
@@ -815,34 +792,6 @@
         }
         .menuItem-list a .options-label:hover > i {
             opacity: 0.95;
-        }
-    .menuItem-list a .dropdown {
-        position: absolute;
-        right: 0;
-        top: 0;
-        transform: translate(80%, -100%);
-
-        background-color: #FFFEFA;
-        border: 1px solid #ddd;
-        border-radius: 0.5rem;
-        box-shadow: 0 0 2rem rgba(0, 0, 0, 0.05);
-        z-index: 13;
-        width: max-content;
-        min-width: 14rem;
-        pointer-events: visible;
-
-        font-size: 0.95em;
-        display: flex;
-        flex-direction: column;
-    }
-        .menuItem-list a .dropdown .dropdown-option {
-            padding: 0.8rem 1rem;
-            border-radius: 0.3rem;
-            transition: background-color 0.2s;
-            cursor: pointer;
-        }
-        .menuItem-list a .dropdown .dropdown-option:hover {
-            background-color: #0000000a;
         }
     .sidebar .userinfoContainer {
         margin-top: auto;
@@ -1095,13 +1044,6 @@
             outline: 0.1rem solid #00000000;
         }
         .menuItem-list a.conversation-link.dropdown-open {
-            background-color: #7d7d7d0c;
-        }
-    .menuItem-list a .dropdown {
-        background-color: #222326;
-        border: 1px solid rgba(255,255,255,0.08);
-    }
-        .menuItem-list a .dropdown .dropdown-option:hover {
             background-color: #7d7d7d0c;
         }
     .toggleSidebarButton {

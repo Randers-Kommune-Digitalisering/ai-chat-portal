@@ -176,6 +176,7 @@
         <iframe
             ref="iframeRef"
             :src="iframeSrc"
+            allow="clipboard-read; clipboard-write"
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"
             v-show="!loading"
@@ -191,6 +192,12 @@
 </template>
 
 <style scoped>
+    iframe {
+        display: block;
+        opacity: 1;
+        visibility: visible;
+        position: relative;
+    }
     .gpt-container {
         width: 100%;
         height: 100dvh;
