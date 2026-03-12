@@ -8,7 +8,7 @@
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
     import UserInfo from '@/components/Login.vue'
-    import { fetchConversations, disableConversation } from '@/services/backend-service'
+    import { fetchConversations, disableConversation, fetchConversationLoadPermit } from '@/services/backend-service'
 
     const { cookies } = useCookies()
     const userInfo = ref(null)
@@ -156,11 +156,18 @@
         }
         isIframeReady.value = true
 
+        // Request a short-lived backend-issued permit (prevents spoofing raw IDs into the iframe)
+        const permit = await fetchConversationLoadPermit(id)
+        if (!permit) {
+            console.warn('Failed to fetch conversation load permit')
+            return
+        }
+
         // Then call loadConversation on the current GPT component (Portal.vue exposes this method)
         const instance = currentGPT.value
         const functionCall = instance?.loadConversation ?? instance?.$?.exposed?.loadConversation
         if (typeof functionCall === 'function') {
-            functionCall(id, gptId, userInfo.value?.email)
+            functionCall(permit)
             isLoadingConversation.value = true
             currentConversationId.value = id
         } else {

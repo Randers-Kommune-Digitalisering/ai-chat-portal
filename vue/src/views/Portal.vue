@@ -131,17 +131,18 @@
         }
     }
 
-    async function loadConversation(id, gptId, userEmail) {
-        // This function can be expanded to send messages to the iframe
-        console.log('Loading conversation with ID:', id)
+    async function loadConversation(permit) {
+        console.log('Loading conversation with permit')
         const targetWindow = iframeRef.value?.contentWindow
         if (!targetWindow) return
 
         const targetOrigin = new URL(iframeSrc.value).origin
-        targetWindow.postMessage(
-            { type: "LOAD_CONVERSATION", id: id, gptId: gptId, userEmail: userEmail },
-            targetOrigin
-        )
+        if (typeof permit !== 'string' || !permit) {
+            console.warn('Missing/invalid permit for LOAD_CONVERSATION')
+            return
+        }
+
+        targetWindow.postMessage({ type: 'LOAD_CONVERSATION', version: 2, permit }, targetOrigin)
     }
 
     async function clearConversation() {
