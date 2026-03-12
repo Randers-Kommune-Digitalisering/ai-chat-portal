@@ -14,5 +14,21 @@
     "route": "/portal/broen-gpt",
     "isFavorite": false,
     "isSticky": false
+  },
+  {
+    "uid": "personalebotten",
+    "name": "Personale",
+    "tooltip": "Find relevant information og interne vejledninger indenfor Personale & HR i Randers Kommune.",
+    "route": "/portal/personale-gpt",
+    "isFavorite": false,
+    "isSticky": false
+  },
+  {
+    "uid": "indkob-gpt",
+    "name": "Udbud og indkøb",
+    "tooltip": "Få hjælp til at navigere i lovgivningen på indkøbs- og udbudsområdet samt kommunens interne retningslinjer for indkøb og konkurrenceudsættelse.",
+    "route": "/portal/indkob-gpt",
+    "isFavorite": false,
+    "isSticky": false
   }
 ]
