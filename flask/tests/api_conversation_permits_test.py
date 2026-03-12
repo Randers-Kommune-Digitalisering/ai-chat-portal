@@ -9,6 +9,7 @@ from main import create_app
 from models import Conversation
 from utils import conversation_permits
 
+
 def _generate_test_private_key_pem() -> str:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
