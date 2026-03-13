@@ -650,7 +650,7 @@
     }
     .menuItem-list.scrollable {
         padding-right: 0rem;
-        min-height: 5rem;
+        min-height: 5.32rem;
         overflow-y: auto;
         /* Keep Y scroll but never show an X scrollbar */
         overflow-x: hidden;
