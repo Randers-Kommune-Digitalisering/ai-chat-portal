@@ -136,6 +136,9 @@
                 await nextTick()
             } else {
                 console.warn('No route found for GPT ID:', gptId)
+                // Reset loading state on failure to resolve route
+                isLoadingConversation.value = false
+                isIframeReady.value = false
                 return
             }
         }
@@ -151,6 +154,10 @@
         const permit = await fetchConversationLoadPermit(id)
         if (!permit) {
             console.warn('Failed to fetch conversation load permit')
+            // Reset loading state when permit cannot be fetched
+            isLoadingConversation.value = false
+            isIframeReady.value = false
+            currentConversationId.value = null
             return
         }
 
