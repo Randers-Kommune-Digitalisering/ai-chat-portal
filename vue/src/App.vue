@@ -645,7 +645,7 @@
         flex-direction: column;
         width: 100%;
         padding: 1rem;
-        gap: 1rem;
+        gap: 0.7rem;
         font-size: 0.9em;
     }
     .menuItem-list.scrollable {
@@ -806,6 +806,8 @@
         margin-top: auto;
         width: 100%;
         padding: 1rem;
+        opacity: 0.5;
+        font-size: 0.9em;
     }
         .sidebar .userinfoContainer > div {
             width: 100%;
