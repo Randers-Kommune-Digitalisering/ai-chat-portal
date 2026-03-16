@@ -16,7 +16,7 @@
                 map[assistant.uid] = assistant.name
             }
             return map
-        }, {} as Record<string | number, string | undefined>)
+        }, {})
     })
     import { fetchConversations, disableConversation, fetchConversationLoadPermit } from '@/services/backend-service'
 
@@ -160,15 +160,30 @@
 
     async function loadConversation(id, gptId) {
         currentConversationId.value = null
+
         // Load GPT if not already loaded
         if (currentGPTNameId.value !== gptId) {
             let route = assistants.value.find(a => a.uid === gptId)?.route
+
             if (route) {
                 currentGPTNameId.value = gptId
                 isLoadingConversation.value = true
                 isIframeReady.value = false
                 await router.push(route)
-                await nextTick()
+
+                await nextTick(async () => {
+                    // Wait until iframe is ready (signaled by isIframeReady)
+                    try {
+                        await waitForIframeReady()
+                    } catch (error) {
+                        console.warn('Failed while waiting for iframe to be ready', error)
+                        isLoadingConversation.value = false
+                        isIframeReady.value = false
+                        currentConversationId.value = null
+                        return
+                    }
+                })
+
             } else {
                 console.warn('No route found for GPT ID:', gptId)
                 // Reset loading state on failure to resolve route
@@ -176,17 +191,6 @@
                 isIframeReady.value = false
                 return
             }
-        }
-
-        // Wait until iframe is ready (signaled by isIframeReady)
-        try {
-            await waitForIframeReady()
-        } catch (error) {
-            console.warn('Failed while waiting for iframe to be ready', error)
-            isLoadingConversation.value = false
-            isIframeReady.value = false
-            currentConversationId.value = null
-            return
         }
 
         // Request a short-lived backend-issued permit (prevents spoofing raw IDs into the iframe)
@@ -304,19 +308,11 @@
 
         // Ensure the initial navigation has finished before reading params.
         await router.isReady()
-        // syncCurrentGPTNameIdFromRoute()
-        // const paramsSnapshot = { ...(toRaw(route.params) ?? {}) }
-        // const gptParam = paramsSnapshot.gpt
-        // console.log('Initial GPT set:', gptParam)
 
         // Load favorites from cookies
         loadFavoritesFromCookies()
         if (window.innerWidth < 850) 
             sidebarVisible.value = false
-
-        // window.addEventListener('resize', () => {
-        //     sidebarVisible.value = window.innerWidth >= 850
-        // })
 
         // Load user info from UserInfo component
         try {
@@ -374,7 +370,7 @@
             }
         }
         if (insideDiv) {
-            html += '</div>'
+            html += '<div class="collapse-section-button"><i class="fa-solid fa-chevron-up"></i> Skjul afsnit <i class="fa-solid fa-chevron-up"></i></div></div>'
         }
         return html
     }

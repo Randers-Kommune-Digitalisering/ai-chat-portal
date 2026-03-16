@@ -50,7 +50,7 @@
         const baseDomain = domain.value
         if (!baseDomain) return ''
         else if (baseDomain === 'localhost' || baseDomain.startsWith('127.')) {
-            return `http://localhost:3001/`
+            return `http://${gptHost}.localhost:3001/`
         }
         const url = `https://${gptHost}${externalSuffix}.${baseDomain}/`
         // Ensure `url` is a valid, parseable URL before returning it
