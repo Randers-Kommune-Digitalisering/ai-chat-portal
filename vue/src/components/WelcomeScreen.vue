@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, onMounted, defineExpose } from 'vue'
+    import { ref, onMounted } from 'vue'
     import { marked } from 'marked'
     import { useCookies } from 'vue3-cookies'
     import welcomeContent from '@/assets/welcome.md?raw'

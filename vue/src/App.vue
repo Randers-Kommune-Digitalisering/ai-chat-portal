@@ -1,16 +1,101 @@
 <script setup>
-    import { ref, computed, onMounted } from 'vue'
+    import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, toRaw } from 'vue'
+    import { useRouter, useRoute } from 'vue-router'
     import { useCookies } from 'vue3-cookies'
     import { marked } from 'marked'
     import RandersLogo from '@/components/Randers-logo.vue'
     import gpts from '@/assets/gpts.json'
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
+    import UserInfo from '@/components/Login.vue'
+
+    const assistantNameByUid = computed(() => {
+        const source = Array.isArray(assistants) ? assistants : (assistants?.value || [])
+        return source.reduce((map, assistant) => {
+            if (assistant && assistant.uid != null) {
+                map[assistant.uid] = assistant.name
+            }
+            return map
+        }, {})
+    })
+    import { fetchConversations, disableConversation, fetchConversationLoadPermit } from '@/services/backend-service'
 
     const { cookies } = useCookies()
+    const userInfo = ref(null)
+    const userConversations = ref([])
     const currentGPT = ref(null)
+    const currentGPTNameId = ref('')
+    const currentConversationId = ref(null)
     const sidebarVisible = ref(true)
     const infobarVisible = ref(false)
+    const userInfoRef = ref(null)
+    const isLoadingConversation = ref(false)
+    const isIframeReady = ref(false)
+    const router = useRouter()
+    const route = useRoute()
+    const hoverTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
+    const conversationDropdown = ref({ visible: false, id: null, x: 0, y: 0 })
+
+
+    function showHoverTooltip(event, text) {
+        if (!text) return
+        const target = event?.currentTarget
+        if (!(target instanceof Element)) return
+        // Delay showing tooltips
+        if (showHoverTooltip._timeoutId) {
+            clearTimeout(showHoverTooltip._timeoutId)
+        }
+        showHoverTooltip._timeoutId = window.setTimeout(() => {
+            // Only show if the element is still hovered
+            if (!document.contains(target) || !target.matches(':hover')) return
+
+            const liveRect = target.getBoundingClientRect()
+            hoverTooltip.value = {
+                visible: true,
+                text,
+                x: liveRect.right + 16,
+                y: liveRect.top,
+            }
+        }, 300)
+    }
+
+    function hideHoverTooltip() {
+        hoverTooltip.value = { ...hoverTooltip.value, visible: false }
+    }
+
+    function toggleConversationDropdown(conversationId, event) {
+        const target = event?.currentTarget
+        if (!(target instanceof Element)) {
+            conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+            return
+        }
+        if (conversationDropdown.value.visible && conversationDropdown.value.id === conversationId) {
+            conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+            return
+        }
+        const rect = target.getBoundingClientRect()
+        conversationDropdown.value = {
+            visible: true,
+            id: conversationId,
+            x: rect.right - 28,
+            y: rect.top + 28,
+        }
+    }
+
+    function syncCurrentGPTNameIdFromRoute() {
+        // NOTE: `route.params` is a reactive Proxy; logging it directly can appear empty due to lazy console evaluation.
+        const gptParam = (toRaw(route.params) ?? {}).gpt
+        const uid = Array.isArray(gptParam) ? gptParam[0] : gptParam
+        currentGPTNameId.value = typeof uid === 'string' ? uid : ''
+        currentConversationId.value = null
+    }
+
+    watch(
+        () => (toRaw(route.params) ?? {}).gpt,
+        () => syncCurrentGPTNameIdFromRoute(),
+        // `flush: 'post'` helps when the initial navigation resolves just after mount.
+        { immediate: true, flush: 'post' }
+    )
 
     // Assistants loaded from gpts.json
     const assistants = ref(gpts.map(gpt => ({ ...gpt })))
@@ -48,16 +133,215 @@
         saveFavoritesToCookies()
     }
 
-    onMounted(() => {
+    async function waitForIframeReady(timeoutMs = 10000) {
+        if (isIframeReady.value) {
+            return
+        }
+
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                stop()
+                reject(new Error('Timed out waiting for iframe to become ready'))
+            }, timeoutMs)
+
+            const stop = watch(
+                isIframeReady,
+                (ready) => {
+                    if (ready) {
+                        clearTimeout(timer)
+                        stop()
+                        resolve()
+                    }
+                },
+                { immediate: false }
+            )
+        })
+    }
+
+    async function loadConversation(id, gptId) {
+        currentConversationId.value = null
+
+        // Load GPT if not already loaded
+        if (currentGPTNameId.value !== gptId) {
+            let route = assistants.value.find(a => a.uid === gptId)?.route
+
+            if (route) {
+                currentGPTNameId.value = gptId
+                isLoadingConversation.value = true
+                isIframeReady.value = false
+                await router.push(route)
+
+                await nextTick(async () => {
+                    // Wait until iframe is ready (signaled by isIframeReady)
+                    try {
+                        await waitForIframeReady()
+                    } catch (error) {
+                        console.warn('Failed while waiting for iframe to be ready', error)
+                        isLoadingConversation.value = false
+                        isIframeReady.value = false
+                        currentConversationId.value = null
+                        return
+                    }
+                })
+
+            } else {
+                console.warn('No route found for GPT ID:', gptId)
+                // Reset loading state on failure to resolve route
+                isLoadingConversation.value = false
+                isIframeReady.value = false
+                return
+            }
+        }
+
+        // Request a short-lived backend-issued permit (prevents spoofing raw IDs into the iframe)
+        const permit = await fetchConversationLoadPermit(id)
+        if (!permit) {
+            console.warn('Failed to fetch conversation load permit')
+            // Reset loading state when permit cannot be fetched
+            isLoadingConversation.value = false
+            isIframeReady.value = false
+            currentConversationId.value = null
+            return
+        }
+
+        // Then call loadConversation on the current GPT component (Portal.vue exposes this method)
+        const instance = currentGPT.value
+        if (!instance) {
+            console.warn('Current GPT component instance is not available')
+            isLoadingConversation.value = false
+            isIframeReady.value = false
+            currentConversationId.value = null
+            return
+        }
+
+        const functionCall = instance.loadConversation ?? instance.$?.exposed?.loadConversation
+        if (typeof functionCall === 'function') {
+            functionCall(permit)
+            isLoadingConversation.value = true
+            currentConversationId.value = id
+        } else {
+            console.warn('Current GPT component does not have loadConversation method')
+            console.debug('Current GPT value:', instance)
+        }
+    }
+
+    async function clearCurrentConversation() {
+        currentConversationId.value = null
+        isLoadingConversation.value = false
+
+        const instance = currentGPT.value
+        const functionCall = instance?.clearConversation ?? instance?.$?.exposed?.clearConversation
+        if (typeof functionCall === 'function') {
+            await functionCall()
+        } else {
+            console.warn('Current GPT component does not have clearConversation method')
+        }
+    }
+
+    async function onAssistantClick(assistant, event) {
+        // If the user clicks the currently selected GPT, clear the current conversation in the Portal iframe.
+        if (assistant?.uid && assistant.uid === currentGPTNameId.value) {
+            event?.preventDefault?.()
+            await clearCurrentConversation()
+            return
+        }
+
+        // Normal navigation: reset selected conversation immediately for UI.
+        currentConversationId.value = null
+        currentGPTNameId.value = assistant?.uid ?? ''
+    }
+
+    function onIframeReady() {
+        // Called when iframe signals it is ready
+        isIframeReady.value = true
+    }
+
+    function onContentLoaded() {
+        // Called when iframe signals content (conversation) is loaded
+        isLoadingConversation.value = false
+        sidebarVisible.value = window.innerWidth >= 850
+    }
+
+    function onChatCleared() {
+        currentConversationId.value = null
+        isLoadingConversation.value = false
+        conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+        sidebarVisible.value = window.innerWidth >= 850
+    }
+
+    function _disableConversation(conversationId) {
+        disableConversation(conversationId)
+            .then(() => {
+                console.debug('Conversation disabled successfully:', conversationId)
+                // Remove from local list
+                userConversations.value = userConversations.value.filter(c => c.id !== conversationId)
+                // If it was the current conversation, clear it
+                if (currentConversationId.value === conversationId) {
+                    clearCurrentConversation()
+                }
+                // Hide dropdown
+                conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }   
+            })
+            .catch(err => {
+                console.error('Error disabling conversation:', err)
+            })
+    }
+
+    function closeConversationDropdownOnOutsideClick(event) {
+        if (!conversationDropdown.value.visible) return
+        const target = event?.target
+        if (!(target instanceof Element)) {
+            conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+            return
+        }
+        // Keep open when clicking the dropdown itself or its toggle (ellipsis).
+        if (target.closest('.conversation-dropdown') || target.closest('.options-label')) return
+        conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+    }
+
+    onMounted(async () => {
+        // Close the conversation dropdown when clicking anywhere outside it.
+        document.addEventListener('click', closeConversationDropdownOnOutsideClick)
+
+        // Ensure the initial navigation has finished before reading params.
+        await router.isReady()
+
+        // Load favorites from cookies
         loadFavoritesFromCookies()
         if (window.innerWidth < 850) 
             sidebarVisible.value = false
-        
-        window.addEventListener('resize', () => {
-            sidebarVisible.value = window.innerWidth >= 850
-        })
+
+        // Load user info from UserInfo component
+        try {
+            const info = await userInfoRef.value?.getUserInfo()
+            if (info)
+                userInfo.value = info
+            else
+                console.warn('User info was not found')
+        } catch (e) {
+            console.error('Error fetching user info (from parent):', e)
+        }
+
+        // Fetch conversations
+        const conversations = await fetchConversations(userInfo.value)
+        userConversations.value = conversations
     })
 
+    onBeforeUnmount(() => {
+        document.removeEventListener('click', closeConversationDropdownOnOutsideClick)
+        if (showHoverTooltip._timeoutId) {
+            clearTimeout(showHoverTooltip._timeoutId)
+            showHoverTooltip._timeoutId = undefined
+        }
+    })
+
+    const addConversation = (conversation) => {
+        if (!conversation || !conversation.id || !conversation.gpt_id || !conversation.title) return
+        userConversations.value.unshift(conversation)
+        currentConversationId.value = conversation.id
+    }
+
+    // Prompt guide markdown rendering with collapsible sections
     // Collapsible animation logic
     var renderer = new marked.Renderer();
     renderer.link = function(href, title, text) {
@@ -87,7 +371,7 @@
             }
         }
         if (insideDiv) {
-            html += '</div>'
+            html += '<div class="collapse-section-button"><i class="fa-solid fa-chevron-up"></i> Skjul afsnit <i class="fa-solid fa-chevron-up"></i></div></div>'
         }
         return html
     }
@@ -195,7 +479,6 @@
     }
 
     // Watch infobarVisible and markdown content
-    import { watch } from 'vue'
     watch(infobarVisible, (val) => {
         if (val) {
             setupCollapsibleAnimation()
@@ -204,6 +487,7 @@
 </script>
 <template>
     <WelcomeScreen />
+    <UserInfo ref="userInfoRef" /> 
 
     <div :class="['sidebar', { 'hidden': !sidebarVisible }]" >
 
@@ -215,9 +499,15 @@
         <template v-if="stickyAssistants.length > 0">
             <div class="no-header"></div>
             <div class="menuItem-list stickies">
-                <router-link v-for="assistant in stickyAssistants" :key="assistant.name" :to="assistant.route">
-                    <span>{{ assistant.name }}</span>
-                    <div class="tooltip">{{ assistant.tooltip }}</div>
+                <router-link
+                    v-for="assistant in stickyAssistants"
+                    :key="assistant.name"
+                    :to="assistant.route"
+                    @click="onAssistantClick(assistant, $event)"
+                    @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                    @mouseleave="hideHoverTooltip">
+                        <span>{{ assistant.name }}</span>
+                        <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
         </template>
@@ -225,10 +515,16 @@
         <template v-if="favoriteAssistants.length > 0">
             <div class="header margin-top">Favoritter</div>
             <div class="menuItem-list favorites">
-                <router-link v-for="assistant in favoriteAssistants" :key="assistant.name" :to="assistant.route">
-                    <span>{{ assistant.name }}</span>
-                    <i class="fa-solid fa-star" @click="toggleFavorite(assistant)"></i>
-                    <div class="tooltip">{{ assistant.tooltip }}</div>
+                <router-link
+                    v-for="assistant in favoriteAssistants"
+                    :key="assistant.name"
+                    :to="assistant.route"
+                    @click.stop="onAssistantClick(assistant, $event)"
+                    @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                    @mouseleave="hideHoverTooltip">
+                        <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
+                        <i class="fa-solid fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
+                        <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
         </template>
@@ -236,24 +532,74 @@
         <template v-if="nonFavoriteAssistants.length > 0">
             <div :class="['header', 'margin-top']">{{ favoriteAssistants.length > 0 ? 'Flere ' : '' }}Assistenter</div>
             <div class="menuItem-list">
-                <router-link v-for="assistant in nonFavoriteAssistants" :key="assistant.name" :to="assistant.route">
-                    <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <i class="fa-regular fa-star" @click="toggleFavorite(assistant)"></i>
-                    <div class="tooltip">{{ assistant.tooltip }}</div>
-                </router-link>
+                <template v-for="assistant in nonFavoriteAssistants" :key="assistant.name">
+                    <router-link
+                        v-if="assistant.route"
+                        :to="assistant.route"
+                        @click.stop.prevent="onAssistantClick(assistant, $event)"
+                        @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                        @mouseleave="hideHoverTooltip">
+                            <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
+                            <i class="fa-regular fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
+                            <div class="tooltip">{{ assistant.tooltip }}</div>
+                    </router-link>
+                    <a v-else
+                        :href="assistant.link"
+                        target="_blank"
+                        rel="noopener"
+                        @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                        @mouseleave="hideHoverTooltip">
+                            <span><i class="fa-solid fa-arrow-up-right-from-square"></i> {{ assistant.name }}</span>
+                            <div class="tooltip">{{ assistant.tooltip }}</div>
+                    </a>
+                </template>
             </div>
         </template>
 
-        <div class="header margin-top">Kom godt i gang</div>
-        <div class="menuItem-list">
-            <a href="#" @click="infobarVisible = !infobarVisible" :class="{'selected': infobarVisible}">
-                <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
-            </a>
-            <a href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/" target="_blank" rel="noopener">
-                <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
+        <div class="header margin-top">Samtaler</div>
+        <div class="menuItem-list scrollable">
+            <span v-if="userConversations.length === 0" class="item disabled">Ingen historik</span>
+            <a
+                v-else
+                href="#"
+                @click.prevent="currentConversationId !== conversation.id ? loadConversation(conversation.id, conversation.gpt_id) : null"
+                @mouseenter="showHoverTooltip($event, conversation.title)"
+                @mouseleave="hideHoverTooltip"
+                v-for="conversation in userConversations"
+                :key="conversation.id"
+                :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
+                    <div>
+                        <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
+                        <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistantNameByUid[conversation.gpt_id] }}</span>
+                        <span @click.stop.prevent="toggleConversationDropdown(conversation.id, $event)" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
+                        <span class="conversation-title">{{ conversation.title }}</span>
+                        <div class="tooltip">{{ conversation.title }}</div>
+                    </div>
             </a>
         </div>
-    
+
+        <div class="header margin-top">Kom godt i gang</div>
+        <div class="menuItem-list">
+            <a
+                href="#"
+                @click="infobarVisible = !infobarVisible"
+                :class="{'selected': infobarVisible}">
+                    <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
+            </a>
+            <a
+                href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/"
+                target="_blank"
+                rel="noopener">
+                    <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
+            </a>
+        </div>
+
+        <div class="userinfoContainer">
+            <div>
+                <span><i class="fa-solid fa-user"></i></span>
+                {{ userInfo ? userInfoRef.first_and_last_name(userInfo.name) : 'Gæst' }}
+            </div>
+        </div>
     </div><!-- /sidebar -->
     
     <div :class="['infobar', { 'hidden': !infobarVisible }]">
@@ -264,11 +610,29 @@
     </div>
 
     <div class="content">
-        <router-view ref="currentGPT"></router-view>
+        <router-view v-slot="{ Component }">
+            <component :is="Component" ref="currentGPT" @content-loaded="onContentLoaded" @iframe-ready="onIframeReady" @new-conversation="addConversation" @chat-cleared="onChatCleared" />
+        </router-view>
     </div>
 
     <div class="toggleSidebarButton" @click="sidebarVisible = !sidebarVisible">
         <i :class="['fa-solid', sidebarVisible ? 'fa-chevron-left' : 'fa-chevron-right']"></i>
+    </div>
+
+    <div
+        v-if="hoverTooltip.visible"
+        class="global-tooltip"
+        :style="{ left: hoverTooltip.x + 'px', top: hoverTooltip.y + 'px' }">
+        {{ hoverTooltip.text }}
+    </div>
+
+    <div
+        v-if="conversationDropdown.visible"
+        class="conversation-dropdown"
+        :style="{ left: conversationDropdown.x + 'px', top: conversationDropdown.y + 'px' }"
+        @click.stop>
+        <!-- <div class="dropdown-option">Omdøb samtale</div> -->
+        <div class="dropdown-option" @click.stop="_disableConversation(conversationDropdown.id)">Slet samtale</div>
     </div>
 
 </template>
@@ -283,6 +647,7 @@
     bottom: 0;
     left: 0;
     width: 25rem;
+    max-width: 100%;
 
     background-color: #FEFCF7;
     border-right: 1px solid #eee;
@@ -294,9 +659,11 @@
     color: rgb(49, 51, 63);
     transition: transform 0.4s ease-in-out;
     z-index: 1;
+    user-select: none;
 }
 .sidebar.hidden {
     transform: translateX(-100%);
+    overflow-x: hidden;
 }
     .sidebar .no-header {
         margin-top: 0.6rem;
@@ -330,15 +697,86 @@
         flex-direction: column;
         width: 100%;
         padding: 1rem;
-        gap: 1rem;
+        gap: 0.7rem;
+        font-size: 0.9em;
     }
-        .menuItem-list a {
+    .menuItem-list.scrollable {
+        padding-right: 0rem;
+        min-height: 5.32rem;
+        overflow-y: auto;
+        /* Keep Y scroll but never show an X scrollbar */
+        overflow-x: hidden;
+        scrollbar-gutter: stable;
+        scrollbar-width: 0.05rem;
+        /* Sidebar-friendly, narrow scrollbar */
+        scrollbar-width: thin; /* Firefox */
+        &::-webkit-scrollbar {
+            width: 0.5rem;
+        }
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        &::-webkit-scrollbar-thumb {
+            border: 0.15rem solid transparent; /* creates padding inside thumb */
+            background-clip: content-box;
+        }
+    }
+    /* Old inline tooltips are kept in DOM but hidden; we render a fixed overlay tooltip instead */
+    .menuItem-list .tooltip {
+        display: none;
+    }
+    .global-tooltip {
+        position: fixed;
+        z-index: 9999;
+        pointer-events: none;
+
+        font-weight: 300;
+        font-size: 1.3rem;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        background-color: #5d5d5de3;
+        color: white;
+
+        width: max-content;
+        max-width: 19.5rem;
+        white-space: normal;
+    }
+    .conversation-dropdown {
+        position: fixed;
+        z-index: 10000;
+        width: max-content;
+        min-width: 14rem;
+
+        background-color: #FFFEFA;
+        border: 1px solid #ddd;
+        border-radius: 0.5rem;
+        box-shadow: 0 0 2rem rgba(0, 0, 0, 0.05);
+
+        font-size: 1.3rem;
+        display: flex;
+        flex-direction: column;
+    }
+    .conversation-dropdown .dropdown-option {
+        padding: 0.8rem 1rem;
+        border-radius: 0.3rem;
+        transition: background-color 0.2s;
+        cursor: pointer;
+    }
+    .conversation-dropdown .dropdown-option:hover {
+        background-color: #0000000a;
+    }
+        .menuItem-list a, .menuItem-list span.item {
             text-decoration: none;
             color: inherit;
             padding: 0.5rem 1rem;
             border-radius: 0.5rem;
             transition: background-color 0.2s;
             position: relative;
+            transition: opacity 0.1s;
+        }
+        .menuItem-list a.disabled, .menuItem-list span.item.disabled {
+            pointer-events: none;
+            opacity: 0.6;
         }
         .menuItem-list a .fa-star {
             color: rgb(152, 132, 21);
@@ -349,7 +787,7 @@
             transition: color 0.2s;
         }
         .menuItem-list a .fa-star:hover {
-            color: rgb(187, 163, 27);
+            color: rgb(179, 158, 44);
             cursor: pointer;
         }
         .menuItem-list a.router-link-active {
@@ -365,7 +803,22 @@
         .menuItem-list a.selected {
             background-color: #0000000a;
         }
-        .menuItem-list span > i {
+        /* .menuItem-list a.conversation-link {
+            font-size: 0.9em;
+        } */
+            .menuItem-list a.conversation-link .options-label, .menuItem-list a.conversation-link:hover .gpt-label {
+                display: none;
+            }
+            .menuItem-list a.conversation-link:hover .options-label, .menuItem-list a.conversation-link.selected .options-label {
+                display: block;
+            }
+            .menuItem-list a.conversation-link.selected {
+                pointer-events: none;
+            }
+            .menuItem-list a.conversation-link.dropdown-open {
+                background-color: #0000000a;
+            }
+        .menuItem-list span > i, .menuItem-list div > i {
             width: 1.6rem;
             margin-right: 0.5rem;
             font-size: 0.8em;
@@ -373,31 +826,58 @@
             transition: opacity 0.2s;
             transform: translateY(-0.05rem);
         }
-        .menuItem-list a:hover > span > i {
+        .menuItem-list a:not(.conversation-link):hover > span > i, .menuItem-list a:not(.conversation-link):hover > div > i {
             opacity: 0.8;
         }
-        .menuItem-list .tooltip {
-            visibility: hidden;
-            font-weight: 300;
-            font-size: 1.3rem;
-            padding: 0.75rem 1rem;
-            border-radius: 0.5rem;
-            background-color: #5d5d5de3;
-            color: white;
-
-            position: absolute;
-            left: calc(100% + 2rem);
-            top: 0;
-            pointer-events: none;
-            z-index: 2;
-            width: max-content;
-            max-width: 19.5rem;
+        .menuItem-list a:has(.conversation-title) > div {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .menuItem-list a:hover .tooltip {
+        .menuItem-list a .gpt-label {
             visibility: visible;
-            opacity: 1;
-            transition-delay: 0.5s;
+            opacity: 0.6;
+            font-size: 0.8em;
+            float: right;
+            transform: translateY(0.35rem);
         }
+        .menuItem-list a .options-label {
+            visibility: visible;
+            font-size: 1em;
+            float: right;
+            pointer-events: auto;
+            text-align: center;
+        }        
+        .menuItem-list a .options-label > i {
+            transform: translateX(0.5rem);
+        }
+        .menuItem-list a .options-label:hover > i {
+            opacity: 0.95;
+        }
+    .sidebar .userinfoContainer {
+        margin-top: auto;
+        width: 100%;
+        padding: 1rem;
+        opacity: 0.5;
+        font-size: 0.9em;
+    }
+        .sidebar .userinfoContainer > div {
+            width: 100%;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+            position: relative;
+            opacity: 1;
+        }
+        .sidebar .userinfoContainer > div > span > i {
+            width: 1.6rem;
+            margin-right: 0.5rem;
+            font-size: 0.8em;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+            transform: translateY(-0.05rem);
+        }
+
 .content
 {
     width: 100%;
@@ -626,6 +1106,9 @@
             background-color: #00000032;
             outline: 0.1rem solid #00000000;
         }
+        .menuItem-list a.conversation-link.dropdown-open {
+            background-color: #7d7d7d0c;
+        }
     .toggleSidebarButton {
         background-color: #2c2c2f;
         border-color: rgba(255,255,255,0.08);
@@ -654,6 +1137,14 @@
     }
     :deep(.infobar-markdown .collapse-section-button:hover) {
         color: #bbbbbb;
+    }
+
+    .conversation-dropdown {
+        background-color: #222326;
+        border: 1px solid rgba(255,255,255,0.08);
+    }
+    .conversation-dropdown .dropdown-option:hover {
+        background-color: #7d7d7d0c;
     }
 }
 /* main

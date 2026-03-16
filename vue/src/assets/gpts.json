@@ -16,7 +16,7 @@
     "isSticky": false
   },
   {
-    "uid": "personalebotten",
+    "uid": "personale-gpt",
     "name": "Personale",
     "tooltip": "Find relevant information og interne vejledninger indenfor Personale & HR i Randers Kommune.",
     "route": "/portal/personale-gpt",
@@ -25,9 +25,16 @@
   },
   {
     "uid": "indkob-gpt",
-    "name": "Udbud og indkøb",
-    "tooltip": "Få hjælp til at navigere i lovgivningen på indkøbs- og udbudsområdet samt kommunens interne retningslinjer for indkøb og konkurrenceudsættelse.",
+    "name": "Udbud / Indkøb",
+    "tooltip": "Få hjælp til at navigere i lovgivningen på udbud- og indkøbsområdet samt kommunens interne retningslinjer for indkøb og konkurrenceudsættelse.",
     "route": "/portal/indkob-gpt",
+    "isFavorite": false,
+    "isSticky": false
+  },
+  {
+    "uid": "karnov-kaila",
+    "name": "KAILA (Karnov)",
+    "link": "https://pro.karnovgroup.dk/ai/",
     "isFavorite": false,
     "isSticky": false
   }
