@@ -738,7 +738,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    background-color: inherit;
+    background-color: #FEFCF7;
 }
 
 .menuItem-list {
