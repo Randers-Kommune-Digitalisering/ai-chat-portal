@@ -8,6 +8,16 @@
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
     import UserInfo from '@/components/Login.vue'
+
+    const assistantNameByUid = computed(() => {
+        const source = Array.isArray(assistants) ? assistants : (assistants?.value || [])
+        return source.reduce((map, assistant) => {
+            if (assistant && assistant.uid != null) {
+                map[assistant.uid] = assistant.name
+            }
+            return map
+        }, {} as Record<string | number, string | undefined>)
+    })
     import { fetchConversations, disableConversation, fetchConversationLoadPermit } from '@/services/backend-service'
 
     const { cookies } = useCookies()
@@ -522,10 +532,11 @@
                 @mouseenter="showHoverTooltip($event, conversation.title)"
                 @mouseleave="hideHoverTooltip"
                 v-for="conversation in userConversations"
+                :key="conversation.id"
                 :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
                     <div>
                         <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
-                        <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
+                        <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistantNameByUid[conversation.gpt_id] }}</span>
                         <span @click.stop.prevent="toggleConversationDropdown(conversation.id, $event)" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
                         <span class="conversation-title">{{ conversation.title }}</span>
                         <div class="tooltip">{{ conversation.title }}</div>
