@@ -36,11 +36,11 @@
     const hoverTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
     const conversationDropdown = ref({ visible: false, id: null, x: 0, y: 0 })
 
+
     function showHoverTooltip(event, text) {
         if (!text) return
         const target = event?.currentTarget
         if (!(target instanceof Element)) return
-        const rect = target.getBoundingClientRect()
         // Delay showing tooltips
         if (showHoverTooltip._timeoutId) {
             clearTimeout(showHoverTooltip._timeoutId)
@@ -332,6 +332,10 @@
 
     onBeforeUnmount(() => {
         document.removeEventListener('click', closeConversationDropdownOnOutsideClick)
+        if (showHoverTooltip._timeoutId) {
+            clearTimeout(showHoverTooltip._timeoutId)
+            showHoverTooltip._timeoutId = undefined
+        }
     })
 
     const addConversation = (conversation) => {
