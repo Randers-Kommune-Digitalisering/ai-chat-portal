@@ -133,6 +133,31 @@
         saveFavoritesToCookies()
     }
 
+    async function waitForIframeReady(timeoutMs = 10000) {
+        if (isIframeReady.value) {
+            return
+        }
+
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                stop()
+                reject(new Error('Timed out waiting for iframe to become ready'))
+            }, timeoutMs)
+
+            const stop = watch(
+                isIframeReady,
+                (ready) => {
+                    if (ready) {
+                        clearTimeout(timer)
+                        stop()
+                        resolve()
+                    }
+                },
+                { immediate: false }
+            )
+        })
+    }
+
     async function loadConversation(id, gptId) {
         currentConversationId.value = null
         // Load GPT if not already loaded
@@ -153,12 +178,16 @@
             }
         }
 
-        // Wait until iframe is ready
-        while (!isIframeReady.value && currentGPT.value.loading) {
-            console.log('Waiting for iframe to be ready...')
-            await new Promise(resolve => setTimeout(resolve, 100))
+        // Wait until iframe is ready (signaled by isIframeReady)
+        try {
+            await waitForIframeReady()
+        } catch (error) {
+            console.warn('Failed while waiting for iframe to be ready', error)
+            isLoadingConversation.value = false
+            isIframeReady.value = false
+            currentConversationId.value = null
+            return
         }
-        isIframeReady.value = true
 
         // Request a short-lived backend-issued permit (prevents spoofing raw IDs into the iframe)
         const permit = await fetchConversationLoadPermit(id)
@@ -173,7 +202,15 @@
 
         // Then call loadConversation on the current GPT component (Portal.vue exposes this method)
         const instance = currentGPT.value
-        const functionCall = instance?.loadConversation ?? instance?.$?.exposed?.loadConversation
+        if (!instance) {
+            console.warn('Current GPT component instance is not available')
+            isLoadingConversation.value = false
+            isIframeReady.value = false
+            currentConversationId.value = null
+            return
+        }
+
+        const functionCall = instance.loadConversation ?? instance.$?.exposed?.loadConversation
         if (typeof functionCall === 'function') {
             functionCall(permit)
             isLoadingConversation.value = true
