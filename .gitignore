@@ -74,5 +74,8 @@ coverage
 *.sw?
 .env*
 
+# Local conversation permit keys (do not commit)
+permit_*.pem
+
 # virtualenv
 .venv
