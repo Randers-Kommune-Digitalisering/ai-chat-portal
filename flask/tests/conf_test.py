@@ -3,14 +3,6 @@ from main import create_app
 import os
 
 
-def pytest_configure():
-    # Ensure deterministic env for tests before app modules are imported.
-    os.environ.setdefault("DEBUG", "False")
-    os.environ.setdefault("POD_NAME", "test-pod")
-    os.environ.setdefault("DISABLE_KEYCLOAK", "True")
-    os.environ.setdefault("SECRET_KEY", "test-secret-key")
-
-
 @pytest.fixture()
 def app():
     app = create_app()

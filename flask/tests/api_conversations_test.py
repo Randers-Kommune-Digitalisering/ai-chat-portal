@@ -11,12 +11,6 @@ from models import Conversation
 
 @pytest.fixture()
 def app():
-    # Mirror the env setup used in flask/tests/conf_test.py, but keep this test standalone.
-    os.environ.setdefault("DEBUG", "False")
-    os.environ.setdefault("POD_NAME", "test-pod")
-    os.environ.setdefault("DISABLE_KEYCLOAK", "True")
-    os.environ.setdefault("SECRET_KEY", "test-secret-key")
-
     app = create_app()
     app.config.update({"TESTING": True})
     yield app
