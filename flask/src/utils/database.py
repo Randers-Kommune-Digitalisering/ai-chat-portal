@@ -30,7 +30,8 @@ class DatabaseClient:
             raise ValueError(f"Invalid database type {self.db_type}")
 
         connection_string = f'{driver}://{urllib.parse.quote_plus(username)}:{urllib.parse.quote_plus(password)}@{urllib.parse.quote_plus(host)}:{urllib.parse.quote_plus(port)}/{urllib.parse.quote_plus(database)}'
-        self.logger.info(f"Connection string: {connection_string}")
+        safe_connection_info = f'{driver}://{urllib.parse.quote_plus(host)}:{urllib.parse.quote_plus(port)}/{urllib.parse.quote_plus(database)}'
+        self.logger.info(f"Connection info (credentials redacted): {safe_connection_info}")
 
         # pool_pre_ping helps avoid handing out stale connections.
         # pool_recycle mitigates long-lived connections being dropped by the server/network.
@@ -135,9 +136,9 @@ class DatabaseClient:
             engine = create_engine(connection_string, isolation_level="AUTOCOMMIT")
             with engine.connect() as conn:
                 if self.db_type == 'mssql':
-                    conn.execute(text(f"IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = '{self.database}') CREATE DATABASE {self.database}"))
+                    conn.execute(text(f"IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = '{self.database}') CREATE DATABASE [{self.database}]"))
                 elif self.db_type == 'mariadb':
-                    conn.execute(text(f"CREATE DATABASE IF NOT EXISTS {self.database}"))
+                    conn.execute(text(f"CREATE DATABASE IF NOT EXISTS `{self.database}`"))
                 elif self.db_type == 'postgresql':
                     result = conn.execute(text(f"SELECT 1 FROM pg_database WHERE datname = '{self.database}'"))
                     if not result.scalar():

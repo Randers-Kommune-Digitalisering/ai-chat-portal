@@ -136,7 +136,11 @@
         const targetWindow = iframeRef.value?.contentWindow
         if (!targetWindow) return
 
-        const targetOrigin = new URL(iframeSrc.value).origin
+        const targetOrigin = iframeOrigin.value
+        if (!targetOrigin) {
+            console.warn('Missing/invalid iframe origin for LOAD_CONVERSATION')
+            return
+        }
         if (typeof permit !== 'string' || !permit) {
             console.warn('Missing/invalid permit for LOAD_CONVERSATION')
             return
@@ -149,7 +153,11 @@
         const targetWindow = iframeRef.value?.contentWindow
         if (!targetWindow) return
 
-        const targetOrigin = new URL(iframeSrc.value).origin
+        const targetOrigin = iframeOrigin.value
+        if (!targetOrigin) {
+            console.warn('Missing/invalid iframe origin for CLEAR_CONVERSATION')
+            return
+        }
         targetWindow.postMessage(
             { type: "CLEAR_CONVERSATION" },
             targetOrigin
