@@ -11,6 +11,7 @@ services:
       DEBUG: True
       CHOKIDAR_USEPOLLING: true
       DISABLE_KEYCLOAK: "True"
+      COOKIE_SECRET: "dev-cookie-secret-change-me"
     volumes:
       - ./vue:/app/vue:delegated
       - /app/vue/node_modules
