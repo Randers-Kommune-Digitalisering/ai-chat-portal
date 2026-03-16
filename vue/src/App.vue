@@ -221,7 +221,7 @@
             currentConversationId.value = id
         } else {
             console.warn('Current GPT component does not have loadConversation method')
-            console.log('Current GPT value:', instance)
+            console.debug('Current GPT value:', instance)
         }
     }
 
@@ -253,19 +253,16 @@
 
     function onIframeReady() {
         // Called when iframe signals it is ready
-        console.log('Iframe ready signal received in App.vue')
         isIframeReady.value = true
     }
 
     function onContentLoaded() {
         // Called when iframe signals content (conversation) is loaded
-        console.log('Content loaded signal received in App.vue')
         isLoadingConversation.value = false
         sidebarVisible.value = window.innerWidth >= 850
     }
 
     function onChatCleared() {
-        console.log('Chat cleared signal received in App.vue')
         currentConversationId.value = null
         isLoadingConversation.value = false
         conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
@@ -275,7 +272,7 @@
     function _disableConversation(conversationId) {
         disableConversation(conversationId)
             .then(() => {
-                console.log('Conversation disabled:', conversationId)
+                console.debug('Conversation disabled successfully:', conversationId)
                 // Remove from local list
                 userConversations.value = userConversations.value.filter(c => c.id !== conversationId)
                 // If it was the current conversation, clear it

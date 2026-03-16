@@ -23,8 +23,6 @@ def get_conversations():
     if not user_email:
         return jsonify({"success": False, "message": "Not authenticated"}), 401
     try:
-        logger.info("Fetching conversations for user_email=%s", user_email)
-
         with db_client.session_scope() as db_session:
             conversations = get_user_conversations(db_session, user_email)
             return jsonify({
@@ -43,8 +41,6 @@ def disable_conversation(conversation_id: int):
     if not user_email:
         return jsonify({"success": False, "message": "Not authenticated"}), 401
     try:
-        logger.info("Disabling conversation_id=%s for user_email=%s", conversation_id, user_email)
-
         with db_client.session_scope() as db_session:
             success = disable_user_conversation(db_session, user_email, conversation_id)
             if success:

@@ -8,7 +8,7 @@ export const fetchUserInfoFromBackend = () => {
 
 export async function fetchUserInfo() {
     if (!USER_INFO) {
-      console.log('Fetching user info from backend...');
+      console.debug('Fetching user info from backend...');
       const res = await fetchUserInfoFromBackend();
       USER_INFO = res.data;
     }

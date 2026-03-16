@@ -36,7 +36,7 @@
 
     onMounted(() => {
         hostname.value = window.location.hostname
-        console.log('Hostname:', hostname.value)
+        console.debug('This hostname:', hostname.value)
     })
 
     const iframeSrc = computed(() => {
@@ -115,24 +115,24 @@
 
         // Update content loading state (unlock UI)
         else if (data.type === 'IFRAME_CONTENT_LOADED') {
-            console.log('Iframe reported content loaded')
+            console.log('Chat window reported content loaded')
             emit('content-loaded')
         }
 
         else if (data.type === 'NEW_CONVERSATION') {
-            console.log('Iframe reported new conversation started')
-            console.log('Conversation data:', data.conversation)
+            console.log('Chat window reported new conversation started')
+            console.debug('New conversation data:', data.conversation)
             emit('new-conversation', data.conversation)
         }
 
         else if (data.type === 'CHAT_CLEARED') {
-            console.log('Iframe reported chat cleared')
+            console.log('Chat window reported chat cleared')
             emit('chat-cleared')
         }
     }
 
     async function loadConversation(permit) {
-        console.log('Loading conversation with permit')
+        console.debug('Loading conversation with permit')
         const targetWindow = iframeRef.value?.contentWindow
         if (!targetWindow) return
 

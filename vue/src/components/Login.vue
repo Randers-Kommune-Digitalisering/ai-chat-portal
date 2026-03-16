@@ -29,7 +29,7 @@
             userInfoPromise = fetchUserInfo()
                 .then(info => {
                     userInfo.value = info
-                    console.log('User Info:', userInfo.value)
+                    console.debug('User Info retrieved', info)
                     return info
                 })
                 .catch(error => {
