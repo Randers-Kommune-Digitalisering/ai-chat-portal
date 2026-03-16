@@ -1,6 +1,5 @@
 import pytest
 from main import create_app
-import os
 
 
 @pytest.fixture()
