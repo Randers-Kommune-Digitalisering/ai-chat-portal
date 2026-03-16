@@ -1,5 +1,4 @@
 from flask import Flask, redirect, url_for, session, request
-from flask_cors import CORS
 from authlib.integrations.flask_client import OAuth
 from healthcheck import HealthCheck
 from prometheus_client import generate_latest
@@ -30,7 +29,6 @@ def _minimal_userinfo(userinfo: dict | None) -> dict:
 
 def create_app():
     app = Flask(__name__, static_folder='dist')
-    CORS(app, supports_credentials=True)
 
     # Set up secret key for session management
     app.secret_key = COOKIE_SECRET
