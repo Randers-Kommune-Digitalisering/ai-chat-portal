@@ -8,7 +8,7 @@
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
     import UserInfo from '@/components/Login.vue'
-    import { fetchConversations, disableConversation } from '@/services/backend-service'
+    import { fetchConversations, disableConversation, fetchConversationLoadPermit } from '@/services/backend-service'
 
     const { cookies } = useCookies()
     const userInfo = ref(null)
@@ -47,14 +47,6 @@
                 y: liveRect.top,
             }
         }, 300)
-
-        return
-        hoverTooltip.value = {
-            visible: true,
-            text,
-            x: rect.right + 16,
-            y: rect.top,
-        }
     }
 
     function hideHoverTooltip() {
@@ -139,12 +131,14 @@
             if (route) {
                 currentGPTNameId.value = gptId
                 isLoadingConversation.value = true
-                console.log('Routing to GPT route:', route)
                 isIframeReady.value = false
                 await router.push(route)
                 await nextTick()
             } else {
                 console.warn('No route found for GPT ID:', gptId)
+                // Reset loading state on failure to resolve route
+                isLoadingConversation.value = false
+                isIframeReady.value = false
                 return
             }
         }
@@ -156,11 +150,22 @@
         }
         isIframeReady.value = true
 
+        // Request a short-lived backend-issued permit (prevents spoofing raw IDs into the iframe)
+        const permit = await fetchConversationLoadPermit(id)
+        if (!permit) {
+            console.warn('Failed to fetch conversation load permit')
+            // Reset loading state when permit cannot be fetched
+            isLoadingConversation.value = false
+            isIframeReady.value = false
+            currentConversationId.value = null
+            return
+        }
+
         // Then call loadConversation on the current GPT component (Portal.vue exposes this method)
         const instance = currentGPT.value
         const functionCall = instance?.loadConversation ?? instance?.$?.exposed?.loadConversation
         if (typeof functionCall === 'function') {
-            functionCall(id, gptId, userInfo.value?.email)
+            functionCall(permit)
             isLoadingConversation.value = true
             currentConversationId.value = id
         } else {
@@ -451,14 +456,14 @@
             <div class="no-header"></div>
             <div class="menuItem-list stickies">
                 <router-link
-                v-for="assistant in stickyAssistants"
-                :key="assistant.name"
-                :to="assistant.route"
-                @click="onAssistantClick(assistant, $event)"
-                @mouseenter="showHoverTooltip($event, assistant.tooltip)"
-                @mouseleave="hideHoverTooltip">
-                    <span>{{ assistant.name }}</span>
-                    <div class="tooltip">{{ assistant.tooltip }}</div>
+                    v-for="assistant in stickyAssistants"
+                    :key="assistant.name"
+                    :to="assistant.route"
+                    @click="onAssistantClick(assistant, $event)"
+                    @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                    @mouseleave="hideHoverTooltip">
+                        <span>{{ assistant.name }}</span>
+                        <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
         </template>
@@ -467,15 +472,15 @@
             <div class="header margin-top">Favoritter</div>
             <div class="menuItem-list favorites">
                 <router-link
-                v-for="assistant in favoriteAssistants"
-                :key="assistant.name"
-                :to="assistant.route"
-                @click.stop="onAssistantClick(assistant, $event)"
-                @mouseenter="showHoverTooltip($event, assistant.tooltip)"
-                @mouseleave="hideHoverTooltip">
-                    <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <i class="fa-solid fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
-                    <div class="tooltip">{{ assistant.tooltip }}</div>
+                    v-for="assistant in favoriteAssistants"
+                    :key="assistant.name"
+                    :to="assistant.route"
+                    @click.stop="onAssistantClick(assistant, $event)"
+                    @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                    @mouseleave="hideHoverTooltip">
+                        <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
+                        <i class="fa-solid fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
+                        <div class="tooltip">{{ assistant.tooltip }}</div>
                 </router-link>
             </div>
         </template>
@@ -483,17 +488,27 @@
         <template v-if="nonFavoriteAssistants.length > 0">
             <div :class="['header', 'margin-top']">{{ favoriteAssistants.length > 0 ? 'Flere ' : '' }}Assistenter</div>
             <div class="menuItem-list">
-                <router-link
-                v-for="assistant in nonFavoriteAssistants"
-                :key="assistant.name" 
-                :to="assistant.route"
-                @click.stop.prevent="onAssistantClick(assistant, $event)"
-                @mouseenter="showHoverTooltip($event, assistant.tooltip)"
-                @mouseleave="hideHoverTooltip">
-                    <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
-                    <i class="fa-regular fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
-                    <div class="tooltip">{{ assistant.tooltip }}</div>
-                </router-link>
+                <template v-for="assistant in nonFavoriteAssistants" :key="assistant.name">
+                    <router-link
+                        v-if="assistant.route"
+                        :to="assistant.route"
+                        @click.stop.prevent="onAssistantClick(assistant, $event)"
+                        @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                        @mouseleave="hideHoverTooltip">
+                            <span><i class="fa-solid fa-robot"></i> {{ assistant.name }}</span>
+                            <i class="fa-regular fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
+                            <div class="tooltip">{{ assistant.tooltip }}</div>
+                    </router-link>
+                    <a v-else
+                        :href="assistant.link"
+                        target="_blank"
+                        rel="noopener"
+                        @mouseenter="showHoverTooltip($event, assistant.tooltip)"
+                        @mouseleave="hideHoverTooltip">
+                            <span><i class="fa-solid fa-arrow-up-right-from-square"></i> {{ assistant.name }}</span>
+                            <div class="tooltip">{{ assistant.tooltip }}</div>
+                    </a>
+                </template>
             </div>
         </template>
 
@@ -501,36 +516,36 @@
         <div class="menuItem-list scrollable">
             <span v-if="userConversations.length === 0" class="item disabled">Ingen historik</span>
             <a
-            v-else
-            href="#"
-            @click.prevent="currentConversationId !== conversation.id ? loadConversation(conversation.id, conversation.gpt_id) : null"
-            @mouseenter="showHoverTooltip($event, conversation.title)"
-            @mouseleave="hideHoverTooltip"
-            v-for="conversation in userConversations"
-            :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
-                <div>
-                    <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
-                    <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
-                    <span @click.stop.prevent="toggleConversationDropdown(conversation.id, $event)" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
-                    <span class="conversation-title">{{ conversation.title }}</span>
-                    <div class="tooltip">{{ conversation.title }}</div>
-                </div>
+                v-else
+                href="#"
+                @click.prevent="currentConversationId !== conversation.id ? loadConversation(conversation.id, conversation.gpt_id) : null"
+                @mouseenter="showHoverTooltip($event, conversation.title)"
+                @mouseleave="hideHoverTooltip"
+                v-for="conversation in userConversations"
+                :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
+                    <div>
+                        <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
+                        <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistants.filter(a => a.uid === conversation.gpt_id)[0]?.name }}</span>
+                        <span @click.stop.prevent="toggleConversationDropdown(conversation.id, $event)" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
+                        <span class="conversation-title">{{ conversation.title }}</span>
+                        <div class="tooltip">{{ conversation.title }}</div>
+                    </div>
             </a>
         </div>
 
         <div class="header margin-top">Kom godt i gang</div>
         <div class="menuItem-list">
             <a
-            href="#"
-            @click="infobarVisible = !infobarVisible"
-            :class="{'selected': infobarVisible}">
-                <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
+                href="#"
+                @click="infobarVisible = !infobarVisible"
+                :class="{'selected': infobarVisible}">
+                    <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
             </a>
             <a
-            href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/"
-            target="_blank"
-            rel="noopener">
-                <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
+                href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/"
+                target="_blank"
+                rel="noopener">
+                    <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
             </a>
         </div>
 
@@ -637,11 +652,12 @@
         flex-direction: column;
         width: 100%;
         padding: 1rem;
-        gap: 1rem;
+        gap: 0.7rem;
+        font-size: 0.9em;
     }
     .menuItem-list.scrollable {
         padding-right: 0rem;
-        min-height: 5rem;
+        min-height: 5.32rem;
         overflow-y: auto;
         /* Keep Y scroll but never show an X scrollbar */
         overflow-x: hidden;
@@ -742,9 +758,9 @@
         .menuItem-list a.selected {
             background-color: #0000000a;
         }
-        .menuItem-list a.conversation-link {
+        /* .menuItem-list a.conversation-link {
             font-size: 0.9em;
-        }
+        } */
             .menuItem-list a.conversation-link .options-label, .menuItem-list a.conversation-link:hover .gpt-label {
                 display: none;
             }
@@ -797,6 +813,8 @@
         margin-top: auto;
         width: 100%;
         padding: 1rem;
+        opacity: 0.5;
+        font-size: 0.9em;
     }
         .sidebar .userinfoContainer > div {
             width: 100%;
