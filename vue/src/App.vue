@@ -708,15 +708,19 @@
    By wrapping each header + its section content in `.sidebar-section`,
    sticky headers remain pinned only while their own section is in view. */
 .sidebar-scrollwindow {
+    position: relative;
     margin-top: 2.6rem;
     width: 100%;
     overflow-y: auto;
     /* Keep Y scroll but never show an X scrollbar */
     overflow-x: hidden;
     scrollbar-gutter: stable;
-    scrollbar-width: 0.05rem;
+    padding: 0;
     /* Sidebar-friendly, narrow scrollbar */
-    scrollbar-width: thin; /* Firefox */
+    scrollbar-width: thin;
+    &::-webkit-scrollbar {
+        width: 0.5rem;
+    }
     &::-webkit-scrollbar {
         width: 0.5rem;
     }
@@ -730,6 +734,7 @@
 }
 .sidebar-scrollwindow .sidebar-section {
     position: relative;
+    width: 100%;
 }
 .sidebar-scrollwindow .sidebar-section.margin-top:not(:first-child) {
     margin-top: 2.6rem;
@@ -748,9 +753,10 @@
     padding: 1rem;
     gap: 0.7rem;
     font-size: 0.9em;
+    position: relative;
 }
     .sidebar-scrollwindow .menuItem-list {
-        padding-right: 0.4rem !important; /* Override padding for scrollwindow to align with scrollbar */
+        padding-right: 0rem !important; 
     }
     /* Old inline tooltips are kept in DOM but hidden; we render a fixed overlay tooltip instead */
     .menuItem-list .tooltip {
@@ -804,6 +810,7 @@
             transition: background-color 0.2s;
             position: relative;
             transition: opacity 0.1s;
+            width: 22.9rem; /* Set manually to prevent scrollbar gutter from changing width */
         }
         .menuItem-list a.disabled, .menuItem-list span.item.disabled {
             pointer-events: none;
