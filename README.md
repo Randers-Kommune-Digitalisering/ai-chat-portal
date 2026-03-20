@@ -61,6 +61,18 @@ Portalens permit-udstedelse styres af env vars:
 - `CONVERSATION_LOAD_PERMIT_TTL_SECONDS` (default `60`)
 - `CONVERSATION_LOAD_PERMIT_KID` (default `v1`)
 
-Bemærk: Portalen udsteder permits med **RS256**. Chat-app skal derfor verificere permit med den tilhørende **public key**.
+
+### Oprettelse af RSA keypair using OpenSSL
+Generér private key:
+```shell
+openssl genrsa -out permit_private.pem 2048
+```
+
+Extract public key (for chat-app):
+```shell
+openssl rsa -in permit_private.pem -pubout -out permit_public.pem
+```
+
+**Bemærk**: Portalen udsteder permits med **RS256**. Chat-app skal derfor verificere permit med den tilhørende **public key**.
 
 
