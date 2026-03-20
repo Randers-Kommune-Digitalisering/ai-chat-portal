@@ -32,7 +32,6 @@
     }
 
     const domain = computed(() => deriveDomainFromHostname(hostname.value))
-    const isExternalUser = computed(() => (hostname.value ?? '').includes('-ekstern.'))
 
     onMounted(() => {
         hostname.value = window.location.hostname
@@ -46,13 +45,12 @@
         if (/^https?:\/\//i.test(gptHost)) return gptHost
         if (gptHost.includes('.')) return `https://${gptHost}/`
 
-        const externalSuffix = isExternalUser.value ? '-ekstern' : ''
         const baseDomain = domain.value
         if (!baseDomain) return ''
         else if (baseDomain === 'localhost' || baseDomain.startsWith('127.')) {
             return `http://${gptHost}.localhost:3001/`
         }
-        const url = `https://${gptHost}${externalSuffix}.${baseDomain}/`
+        const url = `https://${gptHost}.${baseDomain}/`
         // Ensure `url` is a valid, parseable URL before returning it
         try {
             return new URL(url).toString()

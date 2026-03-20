@@ -34,6 +34,7 @@
   {
     "uid": "karnov-kaila",
     "name": "KAILA (Karnov)",
+    "tooltip": "Få hjælp til juridisk fortolkning, retspraksis og kontraktspørgsmål med analyse af regler og argumentation. Stil gerne konkrete juridiske spørgsmål.",
     "link": "https://pro.karnovgroup.dk/ai/",
     "isFavorite": false,
     "isSticky": false
