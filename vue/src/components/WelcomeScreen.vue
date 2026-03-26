@@ -9,7 +9,7 @@
     const { cookies } = useCookies()
 
     const cookieName = 'rk_aichat_hide_welcomescreen'
-    const cookieValue = 'v1.0.0'  // Update this value to force showing the welcome screen again in future versions
+    const cookieValue = 'v1.1'  // Update this value to force showing the welcome screen again in future versions
 
 
     const closeWindow = (ignoreSelection = false) => {
