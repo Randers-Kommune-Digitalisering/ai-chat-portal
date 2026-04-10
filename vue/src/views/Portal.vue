@@ -183,10 +183,11 @@
         <iframe
             ref="iframeRef"
             :src="iframeSrc"
-            allow="clipboard-read; clipboard-write"
+            allow="clipboard-read; clipboard-write; fullscreen"
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"
             v-show="!loading"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         ></iframe>
         <div v-if="loading" class="loading-overlay">
             Indlæser assistent...
