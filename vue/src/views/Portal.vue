@@ -179,7 +179,7 @@
 </script>
 
 <template>
-    <div v-if="props.gpt" class="gpt-container">
+    <div v-if="props.gpt" class="data-app-frame">
         <iframe
             ref="iframeRef"
             :src="iframeSrc"
@@ -206,11 +206,12 @@
         visibility: visible;
         position: relative;
     }
-    .gpt-container {
+    .data-app-frame {
         width: 100%;
         height: 100dvh;
         position: relative;
         background-color: #FFFEFA;
+        display: block !important;
     }
     .loading-overlay {
         position: absolute;
@@ -223,7 +224,7 @@
     }
     
     @media (prefers-color-scheme: dark) {
-        .gpt-container {
+        .data-app-frame {
             background-color: #222326;
         }
         .loading-overlay {
