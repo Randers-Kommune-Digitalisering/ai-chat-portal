@@ -187,7 +187,7 @@
             style="width: 100%; height: 100dvh; border: none;"
             @load="loading = false"
             v-show="!loading"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
         ></iframe>
         <div v-if="loading" class="loading-overlay">
             Indlæser assistent...
