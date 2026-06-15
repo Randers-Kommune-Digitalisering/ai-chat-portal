@@ -1,0 +1,42 @@
+[
+  {
+    "uid": "randers-gpt",
+    "name": "Chat",
+    "tooltip": "Få hjælp til generelle forespørgsler og spørgsmål, såsom tekstudarbejdelse, analyse, inspiration og informationssøgning.",
+    "route": "/portal/randers-gpt",
+    "isFavorite": false,
+    "isSticky": true
+  },
+  {
+    "uid": "broen-gpt",
+    "name": "Broen",
+    "tooltip": "Find information fra Broen, og få svar på dine spørgsmål med Broens assistent. Denne assistent har adgang til Randers Kommune's intranet, Broen.",
+    "route": "/portal/broen-gpt",
+    "isFavorite": false,
+    "isSticky": false
+  },
+  {
+    "uid": "personale-gpt",
+    "name": "Personale",
+    "tooltip": "Find relevant information og interne vejledninger indenfor Personale & HR i Randers Kommune.",
+    "route": "/portal/personale-gpt",
+    "isFavorite": false,
+    "isSticky": false
+  },
+  {
+    "uid": "indkob-gpt",
+    "name": "Udbud / Indkøb",
+    "tooltip": "Få hjælp til at navigere i lovgivningen på udbud- og indkøbsområdet samt kommunens interne retningslinjer for indkøb og konkurrenceudsættelse.",
+    "route": "/portal/indkob-gpt",
+    "isFavorite": false,
+    "isSticky": false
+  },
+  {
+    "uid": "karnov-kaila",
+    "name": "KAILA (Karnov)",
+    "tooltip": "Få hjælp til juridisk fortolkning, retspraksis og kontraktspørgsmål med analyse af regler og argumentation. Stil gerne konkrete juridiske spørgsmål.",
+    "link": "https://pro.karnovgroup.dk/ai/",
+    "isFavorite": false,
+    "isSticky": false
+  }
+]

@@ -1,37 +1,43 @@
-import './assets/main.css'
+import '@/assets/main.css'
 
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
-import App from './App.vue'
+import App from '@/App.vue'
+import Portal from '@/views/Portal.vue'
+import gpts from '@/assets/gpts.json'
 
-// Import af views til routing
-
-import Start from '@/views/Start.vue'
-import Vue from '@/views/Vue.vue'
-import Templates from '@/views/Templates.vue'
-
-// Opsætning af URL routing
-
+// URL routing
 const router = createRouter({
     history: createWebHistory(),
     routes: [
         {
             path: '/', 
-            name: "Start",
-            component: Start
-        },        
-        {
-            path: '/vue', 
-            name: "Vue",
-            component: Vue
+            redirect: '/portal/randers-gpt'
         },
         {
-            path: '/templates', 
-            name: "Templates",
-            component: Templates
+            path: '/portal/:gpt', 
+            name: "GPTPortal",
+            component: Portal,
+            props: true
         }
     ]
+})
+
+// Allowed GPTs loaded from gpts.json
+const allowedGpts = gpts.map(gpt => gpt.uid);
+
+router.beforeEach((to, from, next) => {
+    if (to.name === 'GPTPortal') {
+        const gpt = to.params.gpt
+        if (!allowedGpts.includes(gpt)) {
+            next({ path: '/' })
+        } else {
+            next()
+        }
+    } else {
+        next()
+    }
 })
 
 createApp(App)
