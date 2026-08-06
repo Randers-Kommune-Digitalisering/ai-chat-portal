@@ -8,6 +8,7 @@
     import promptGuide from '@/assets/prompt_guide.md?raw'
     import WelcomeScreen from '@/components/WelcomeScreen.vue'
     import UserInfo from '@/components/Login.vue'
+    import ExternalLink from '@/components/ExternalLink.vue'
 
     const assistantNameByUid = computed(() => {
         const source = Array.isArray(assistants) ? assistants : (assistants?.value || [])
@@ -35,6 +36,7 @@
     const route = useRoute()
     const hoverTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
     const conversationDropdown = ref({ visible: false, id: null, x: 0, y: 0 })
+    const externalLinkComponent = ref(null)
 
 
     function showHoverTooltip(event, text) {
@@ -235,6 +237,13 @@
             await functionCall()
         } else {
             console.warn('Current GPT component does not have clearConversation method')
+        }
+    }
+
+    function onExternalLinkClick(title, href) {
+        externalLinkComponent.value = {
+            title,
+            href
         }
     }
 
@@ -486,6 +495,7 @@
     })
 </script>
 <template>
+    <ExternalLink v-if="externalLinkComponent" :title="externalLinkComponent.title" :href="externalLinkComponent.href" @cancel="externalLinkComponent = null" />
     <WelcomeScreen />
     <UserInfo ref="userInfoRef" /> 
 
@@ -546,15 +556,15 @@
                                 <i class="fa-regular fa-star" @click.stop.prevent="toggleFavorite(assistant)"></i>
                                 <div class="tooltip">{{ assistant.tooltip }}</div>
                         </router-link>
-                        <a v-else
-                            :href="assistant.link"
-                            target="_blank"
+                        <span v-else
+                            class="item"
+                            @click="onExternalLinkClick(assistant.name, assistant.link)"
                             rel="noopener"
                             @mouseenter="showHoverTooltip($event, assistant.tooltip)"
                             @mouseleave="hideHoverTooltip">
                                 <span><i class="fa-solid fa-arrow-up-right-from-square"></i> {{ assistant.name }}</span>
                                 <div class="tooltip">{{ assistant.tooltip }}</div>
-                        </a>
+                        </span>
                     </template>
                 </div>
             </div>
@@ -593,12 +603,11 @@
                     :class="{'selected': infobarVisible}">
                         <span><i class="fa-solid fa-list"></i> Guide til prompting</span>
                 </a>
-                <a
-                    href="https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/"
-                    target="_blank"
-                    rel="noopener">
+                <span
+                    class="item"
+                    @click="onExternalLinkClick('Broen', 'https://broen.randers.dk/digitalisering/ai-univers/retningslinjer-for-generativ-ai/')">
                         <span><i class="fa-solid fa-arrow-up-right-from-square"></i> Retningslinjer for brug</span>
-                </a>
+                </span>
             </div>
         </div>
 
@@ -811,6 +820,7 @@
             position: relative;
             transition: opacity 0.1s;
             width: 22.9rem; /* Set manually to prevent scrollbar gutter from changing width */
+            cursor: pointer;
         }
         .menuItem-list a.disabled, .menuItem-list span.item.disabled {
             pointer-events: none;
@@ -835,11 +845,11 @@
         .menuItem-list a.router-link-active:hover .fa-star {
             display: block;
         }
-        .menuItem-list a:not(.router-link-active):not(.selected):hover {
-            background-color: #0000000a;
+        .menuItem-list a:not(.router-link-active):not(.selected):hover, .menuItem-list span.item:not(.disabled):hover {
+            background-color: #00000015 !important;
         }
         .menuItem-list a.selected {
-            background-color: #0000000a;
+            background-color: #00000015;
         }
         /* .menuItem-list a.conversation-link {
             font-size: 0.9em;
