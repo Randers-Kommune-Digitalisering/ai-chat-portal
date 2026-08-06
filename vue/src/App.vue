@@ -861,11 +861,9 @@
         .menuItem-list a.router-link-active:hover .fa-star {
             display: block;
         }
-        .menuItem-list a:not(.router-link-active):not(.selected):hover, .menuItem-list span.item:not(.disabled):hover {
-            background-color: #00000015 !important;
-        }
-        .menuItem-list a.selected {
-            background-color: #00000015;
+
+        .menuItem-list a:not(.router-link-active):not(.selected):hover, .menuItem-list span.item:not(.disabled):hover, .menuItem-list a.selected {
+            background-color: #0000000a;
         }
         /* .menuItem-list a.conversation-link {
             font-size: 0.9em;
@@ -1223,6 +1221,10 @@
 
     .sidebar-scrollwindow .sidebar-section > .header {
         background-color: #252629;
+    }
+
+    .menuItem-list a:not(.router-link-active):not(.selected):hover, .menuItem-list span.item:not(.disabled):hover, .menuItem-list a.selected {
+        background-color: #00000015;
     }
 }
 /* main
