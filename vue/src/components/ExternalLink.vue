@@ -124,6 +124,7 @@
     h1 i {
         margin-right: 0.8rem;
         font-size: 1.5rem;
+        color: var(--color-text-faded);
     }
     .link-subtext {
         color: var(--color-text-faded);
