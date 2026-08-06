@@ -874,7 +874,7 @@
             transition: opacity 0.2s;
             transform: translateY(-0.05rem);
         }
-        .menuItem-list a:not(.conversation-link):hover > span > i, .menuItem-list a:not(.conversation-link):hover > div > i {
+        .menuItem-list a:not(.conversation-link):hover > span > i, .menuItem-list a:not(.conversation-link):hover > div > i, .menuItem-list .item:hover > span > i {
             opacity: 0.8;
         }
         .menuItem-list a:has(.conversation-title) > div {
