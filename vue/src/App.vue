@@ -37,6 +37,16 @@
     const hoverTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
     const conversationDropdown = ref({ visible: false, id: null, x: 0, y: 0 })
     const externalLinkComponent = ref(null)
+    const initialConversationDisplayLimit = 7
+    const conversationDisplayLimit = ref(initialConversationDisplayLimit)
+
+    const displayedConversations = computed(() => userConversations.value.slice(0, conversationDisplayLimit.value))
+    const canLoadMoreConversations = computed(() => displayedConversations.value.length < userConversations.value.length)
+
+    function loadMoreConversations() {
+        if (!canLoadMoreConversations.value) return
+        conversationDisplayLimit.value += 3
+    }
 
 
     function showHoverTooltip(event, text) {
@@ -580,7 +590,7 @@
                     @click.prevent="currentConversationId !== conversation.id ? loadConversation(conversation.id, conversation.gpt_id) : null"
                     @mouseenter="showHoverTooltip($event, conversation.title)"
                     @mouseleave="hideHoverTooltip"
-                    v-for="conversation in userConversations"
+                    v-for="conversation in displayedConversations"
                     :key="conversation.id"
                     :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
                         <div>
@@ -591,6 +601,12 @@
                             <div class="tooltip">{{ conversation.title }}</div>
                         </div>
                 </a>
+                <span
+                    v-if="canLoadMoreConversations"
+                    class="load-more-conversations"
+                    @click="loadMoreConversations">
+                        Vis flere ..
+                </span>
             </div>
         </div>
 
@@ -901,6 +917,15 @@
         }
         .menuItem-list a .options-label:hover > i {
             opacity: 0.95;
+        }
+        .menuItem-list .load-more-conversations {
+            opacity: 0.75;
+            font-size: 0.8em;
+            padding-left: 3.2rem;
+            cursor: pointer;
+        }
+        .menuItem-list .load-more-conversations:hover {
+            opacity: 1;
         }
     .sidebar .userinfoContainer {
         margin-top: auto;
