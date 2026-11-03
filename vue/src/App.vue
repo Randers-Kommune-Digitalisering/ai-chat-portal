@@ -111,9 +111,18 @@
 
     // Assistants loaded from gpts.json
     const assistants = ref(gpts.map(gpt => ({ ...gpt })))
-    const stickyAssistants = computed(() => assistants.value.filter(a => a.isSticky))
-    const favoriteAssistants = computed(() => assistants.value.filter(a => a.isFavorite && !a.isSticky))
-    const nonFavoriteAssistants = computed(() => assistants.value.filter(a => !a.isFavorite && !a.isSticky))
+    // Assistants with `roles_allowed` are only shown if the user has at least one of the listed roles.
+    // Hidden by default until user info (and roles) are loaded.
+    function isAssistantAllowed(assistant) {
+        const allowed = assistant.roles_allowed
+        if (!Array.isArray(allowed)) return true
+        const userRoles = Array.isArray(userInfo.value?.roles) ? userInfo.value.roles : []
+        return allowed.some(role => userRoles.includes(role))
+    }
+    const visibleAssistants = computed(() => assistants.value.filter(isAssistantAllowed))
+    const stickyAssistants = computed(() => visibleAssistants.value.filter(a => a.isSticky))
+    const favoriteAssistants = computed(() => visibleAssistants.value.filter(a => a.isFavorite && !a.isSticky))
+    const nonFavoriteAssistants = computed(() => visibleAssistants.value.filter(a => !a.isFavorite && !a.isSticky))
 
     function saveFavoritesToCookies() {
         const favoriteUids = assistants.value.filter(a => a.isFavorite).map(a => a.uid)
