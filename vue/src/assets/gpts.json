@@ -38,7 +38,16 @@
     "route": "/portal/ppv-udkast-gpt",
     "isFavorite": false,
     "isSticky": false,
-    "roles_allowed": ["demo-role"]
+    "roles_allowed": ["adgang-ppv-udkast"]
+  },
+  {
+    "uid": "uddannelsesvejledning-gpt",
+    "name": "Uddannelsesvejledning",
+    "tooltip": "Få hjælp til uddannelsesvejledning i Randers Kommune.",
+    "route": "/portal/uddannelsesvejledning-gpt",
+    "isFavorite": false,
+    "isSticky": false,
+    "roles_allowed": ["adgang-uddannelsesvejledning"]
   },
   {
     "uid": "karnov-kaila",
