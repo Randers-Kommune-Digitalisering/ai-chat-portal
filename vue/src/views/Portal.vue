@@ -1,5 +1,5 @@
 <script setup>
-    import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+    import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
     import { fetchUserInfo } from '@/services/keycloakService'
 
     const loading = ref(true)
@@ -162,9 +162,28 @@
         )
     }
 
+    let pendingLoadResolvers = []
+
+    function onIframeLoad() {
+        loading.value = false
+        const resolvers = pendingLoadResolvers
+        pendingLoadResolvers = []
+        resolvers.forEach((resolve) => resolve())
+    }
+
+    async function focusIframe() {
+        // The iframe is hidden (v-show) until @load fires, and hidden elements can't receive focus
+        if (loading.value) {
+            await new Promise((resolve) => pendingLoadResolvers.push(resolve))
+        }
+        await nextTick()
+        iframeRef.value?.focus()
+    }
+
     defineExpose({
         loadConversation,
         clearConversation,
+        focusIframe,
         loading,
     })
 
@@ -185,8 +204,8 @@
             :src="iframeSrc"
             allow="clipboard-read; clipboard-write; fullscreen"
             style="width: 100%; height: 100dvh; border: none;"
-            @load="loading = false"
-            v-show="!loading"
+            @load="onIframeLoad"
+            :class="{ 'iframe-loading': loading }"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
         ></iframe>
         <div v-if="loading" class="loading-overlay">
@@ -206,6 +225,11 @@
         visibility: visible;
         position: relative;
     }
+    /* Hide visually only: display/visibility hidden would block the chat app from focusing its input while loading */
+    iframe.iframe-loading {
+        opacity: 0;
+        pointer-events: none;
+    }
     .data-app-frame {
         width: 100%;
         height: 100dvh;
@@ -221,6 +245,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        background-color: inherit;
     }
     
     @media (prefers-color-scheme: dark) {

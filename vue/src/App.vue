@@ -273,6 +273,10 @@
     function onIframeReady() {
         // Called when iframe signals it is ready
         isIframeReady.value = true
+        // Only focus fresh chats; existing conversations are being loaded into the iframe
+        if (!isLoadingConversation.value) {
+            currentGPT.value?.focusIframe?.()
+        }
     }
 
     function onContentLoaded() {
