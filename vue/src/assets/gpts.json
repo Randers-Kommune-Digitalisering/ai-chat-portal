@@ -50,6 +50,15 @@
     "roles_allowed": ["adgang-uddannelsesvejledning"]
   },
   {
+    "uid": "k-ai-gpt",
+    "name": "K-AI",
+    "tooltip": "Få hjælp til at finde oplysninger i interne dokumenter om samarbejdspartnere, kommuner, aftaler, procedurer og kontaktoplysninger.",
+    "route": "/portal/k-ai",
+    "isFavorite": false,
+    "isSticky": false,
+    "roles_allowed": ["adgang-k-ai"]
+  },
+  {
     "uid": "karnov-kaila",
     "name": "KAILA (Karnov)",
     "tooltip": "Få hjælp til juridisk fortolkning, retspraksis og kontraktspørgsmål med analyse af regler og argumentation. Stil gerne konkrete juridiske spørgsmål.",
