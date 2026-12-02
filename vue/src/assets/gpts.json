@@ -53,7 +53,7 @@
     "uid": "kommunikationssamarbejde-gpt",
     "name": "K-AI",
     "tooltip": "Få hjælp til at finde oplysninger i interne dokumenter om samarbejdspartnere, kommuner, aftaler, procedurer og kontaktoplysninger.",
-    "route": "/portal/k-ai-gpt",
+    "route": "/portal/kommunikationssamarbejde-gpt",
     "isFavorite": false,
     "isSticky": false,
     "roles_allowed": ["adgang-k-ai"]
