@@ -59,6 +59,15 @@
     "roles_allowed": ["adgang-k-ai"]
   },
   {
+    "uid": "sundhedspleje-gpt",
+    "name": "Sundhedspleje",
+    "tooltip": "Få hjælp til at skrive underretninger eller en udtalelse indenfor sundhedspleje i Randers Kommune.",
+    "route": "/portal/sundhedspleje-gpt",
+    "isFavorite": false,
+    "isSticky": false,
+    "roles_allowed": ["adgang-sundhedspleje"]
+  },
+  {
     "uid": "karnov-kaila",
     "name": "KAILA (Karnov)",
     "tooltip": "Få hjælp til juridisk fortolkning, retspraksis og kontraktspørgsmål med analyse af regler og argumentation. Stil gerne konkrete juridiske spørgsmål.",
