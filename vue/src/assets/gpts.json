@@ -50,7 +50,7 @@
     "roles_allowed": ["adgang-uddannelsesvejledning"]
   },
   {
-    "uid": "k-ai-gpt",
+    "uid": "kommunikationssamarbejde-gpt",
     "name": "K-AI",
     "tooltip": "Få hjælp til at finde oplysninger i interne dokumenter om samarbejdspartnere, kommuner, aftaler, procedurer og kontaktoplysninger.",
     "route": "/portal/k-ai-gpt",
