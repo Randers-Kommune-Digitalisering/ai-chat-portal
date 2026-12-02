@@ -52,7 +52,7 @@
   {
     "uid": "kommunikationssamarbejde-gpt",
     "name": "K-AI",
-    "tooltip": "Få hjælp til at finde oplysninger i interne dokumenter om samarbejdspartnere, kommuner, aftaler, procedurer og kontaktoplysninger.",
+    "tooltip": "Få hjælp til at finde oplysninger i interne dokumenter om samarbejdspartnere, aftaler, procedurer og kontaktoplysninger.",
     "route": "/portal/kommunikationssamarbejde-gpt",
     "isFavorite": false,
     "isSticky": false,
@@ -61,7 +61,7 @@
   {
     "uid": "sundhedspleje-gpt",
     "name": "Sundhedspleje",
-    "tooltip": "Få hjælp til at skrive underretninger eller en udtalelse indenfor sundhedspleje i Randers Kommune.",
+    "tooltip": "Få hjælp til at skrive underretninger eller udtalelser indenfor sundhedspleje i Randers Kommune.",
     "route": "/portal/sundhedspleje-gpt",
     "isFavorite": false,
     "isSticky": false,

@@ -19,7 +19,7 @@
             return map
         }, {})
     })
-    import { fetchConversations, disableConversation, fetchConversationLoadPermit } from '@/services/backend-service'
+    import { fetchConversations, disableConversation, renameConversation, fetchConversationLoadPermit } from '@/services/backend-service'
 
     const { cookies } = useCookies()
     const userInfo = ref(null)
@@ -36,6 +36,8 @@
     const route = useRoute()
     const hoverTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
     const conversationDropdown = ref({ visible: false, id: null, x: 0, y: 0 })
+    const editingConversationId = ref(null)
+    const renameFailedIds = ref(new Set())
     const externalLinkComponent = ref(null)
     const initialConversationDisplayLimit = 7
     const conversationDisplayLimit = ref(initialConversationDisplayLimit)
@@ -319,6 +321,82 @@
             })
     }
 
+    function startRenameConversation(conversationId) {
+        conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+        renameFailedIds.value.delete(conversationId)
+        editingConversationId.value = conversationId
+        nextTick(() => {
+            const el = document.querySelector(`.conversation-title[data-conversation-id="${conversationId}"]`)
+            if (!el) return
+            el.focus()
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            const selection = window.getSelection()
+            selection.removeAllRanges()
+            selection.addRange(range)
+        })
+    }
+
+    function insertPlainTextAtCaret(el, text) {
+        const selection = window.getSelection()
+        if (!selection.rangeCount || !el.contains(selection.anchorNode)) return
+        const range = selection.getRangeAt(0)
+        range.deleteContents()
+        const node = document.createTextNode(text)
+        range.insertNode(node)
+        range.setStartAfter(node)
+        range.collapse(true)
+        selection.removeAllRanges()
+        selection.addRange(range)
+    }
+
+    function onConversationTitlePaste(event) {
+        event.preventDefault()
+        const text = (event.clipboardData?.getData('text/plain') || '').replace(/\s+/g, ' ')
+        insertPlainTextAtCaret(event.currentTarget, text)
+    }
+
+    // Fallback for browsers without 'plaintext-only': strip any markup the moment it appears.
+    function onConversationTitleInput(event) {
+        const el = event.currentTarget
+        if (el.children.length === 0) return
+        el.textContent = el.textContent.replace(/\s+/g, ' ')
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        range.collapse(false)
+        const selection = window.getSelection()
+        selection.removeAllRanges()
+        selection.addRange(range)
+    }
+
+    function onConversationTitleKeydown(event, conversation) {
+        if (event.key === 'Enter') {
+            event.preventDefault()
+            event.target.blur()
+        } else if (event.key === 'Escape') {
+            event.target.textContent = conversation.title
+            event.target.blur()
+        }
+    }
+
+    async function commitRenameConversation(event, conversation) {
+        if (editingConversationId.value !== conversation.id) return
+        editingConversationId.value = null
+        const el = event.target
+        const previousTitle = conversation.title
+        const newTitle = el.textContent.trim()
+        // Reset the DOM text so Vue stays in sync with the model after the user edited it directly.
+        el.textContent = previousTitle
+        if (!newTitle || newTitle === previousTitle) return
+
+        conversation.title = newTitle
+        const success = await renameConversation(conversation.id, newTitle)
+        if (!success && conversation.title === newTitle) {
+            conversation.title = previousTitle
+            renameFailedIds.value.add(conversation.id)
+        }
+    }
+
     function closeConversationDropdownOnOutsideClick(event) {
         if (!conversationDropdown.value.visible) return
         const target = event?.target
@@ -331,9 +409,16 @@
         conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
     }
 
+    // Clicks inside the iframe don't reach this document, but they move focus out of the window.
+    function closeConversationDropdownOnWindowBlur() {
+        if (conversationDropdown.value.visible)
+            conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+    }
+
     onMounted(async () => {
         // Close the conversation dropdown when clicking anywhere outside it.
         document.addEventListener('click', closeConversationDropdownOnOutsideClick)
+        window.addEventListener('blur', closeConversationDropdownOnWindowBlur)
 
         // Ensure the initial navigation has finished before reading params.
         await router.isReady()
@@ -361,6 +446,7 @@
 
     onBeforeUnmount(() => {
         document.removeEventListener('click', closeConversationDropdownOnOutsideClick)
+        window.removeEventListener('blur', closeConversationDropdownOnWindowBlur)
         if (showHoverTooltip._timeoutId) {
             clearTimeout(showHoverTooltip._timeoutId)
             showHoverTooltip._timeoutId = undefined
@@ -610,7 +696,17 @@
                             <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
                             <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistantNameByUid[conversation.gpt_id] }}</span>
                             <span @click.stop.prevent="toggleConversationDropdown(conversation.id, $event)" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
-                            <span class="conversation-title">{{ conversation.title }}</span>
+                            <span
+                                :class="['conversation-title', { 'rename-failed': renameFailedIds.has(conversation.id) }]"
+                                :data-conversation-id="conversation.id"
+                                :contenteditable="editingConversationId === conversation.id ? 'plaintext-only' : 'false'"
+                                v-text="conversation.title"
+                                @click="editingConversationId === conversation.id && $event.stopPropagation()"
+                                @keydown="onConversationTitleKeydown($event, conversation)"
+                                @paste="onConversationTitlePaste"
+                                @drop.prevent
+                                @input="onConversationTitleInput"
+                                @blur="commitRenameConversation($event, conversation)"></span>
                             <div class="tooltip">{{ conversation.title }}</div>
                         </div>
                 </a>
@@ -679,7 +775,7 @@
         class="conversation-dropdown"
         :style="{ left: conversationDropdown.x + 'px', top: conversationDropdown.y + 'px' }"
         @click.stop>
-        <!-- <div class="dropdown-option">Omdøb samtale</div> -->
+        <div class="dropdown-option" @click.stop="startRenameConversation(conversationDropdown.id)">Omdøb samtale</div>
         <div class="dropdown-option" @click.stop="_disableConversation(conversationDropdown.id)">Slet samtale</div>
     </div>
 
@@ -908,6 +1004,14 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+        .menuItem-list .conversation-title[contenteditable="plaintext-only"] {
+            outline: none;
+            cursor: text;
+            pointer-events: auto;
+        }
+        .menuItem-list .conversation-title.rename-failed {
+            color: #c62828;
         }
         .menuItem-list a .gpt-label {
             visibility: visible;

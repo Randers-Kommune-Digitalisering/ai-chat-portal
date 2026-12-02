@@ -83,6 +83,20 @@ def get_user_conversation_by_id(session, user_email: str, conversation_id: int) 
         return None
 
 
+def rename_user_conversation(session, user_email, conversation_id, title: str) -> bool:
+    try:
+        conversation = get_user_conversation_by_id(session, user_email, conversation_id)
+        if not conversation:
+            logger.warning(f"Conversation {conversation_id} not found for rename")
+            return False
+        conversation.title = title
+        session.commit()
+        return True
+    except Exception as e:
+        logger.error(f"Error renaming conversation {conversation_id}: {e}")
+        return False
+
+
 def disable_user_conversation(session, user_email, conversation_id) -> bool:
     try:
         conversation = (
