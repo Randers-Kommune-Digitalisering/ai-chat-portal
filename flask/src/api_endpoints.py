@@ -1,9 +1,9 @@
 from flask import session
 import logging
-from utils.db_controller import get_db_client, get_user_conversations, disable_user_conversation, get_user_conversation_by_id
+from utils.db_controller import get_db_client, get_user_conversations, disable_user_conversation, get_user_conversation_by_id, rename_user_conversation
 from utils.conversation_permits import issue_conversation_load_permit, PermitConfigError
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,34 @@ def disable_conversation(conversation_id: int):
     except Exception as e:
         logger.error(f"Error disabling conversation: {e}")
         return jsonify({"success": False, "message": "Failed to disable conversation"}), 500
+
+
+MAX_TITLE_LENGTH = 200
+
+
+@api_endpoints.route('/conversations/<int:conversation_id>', methods=['PATCH'])
+def rename_conversation(conversation_id: int):
+    user_info = session.get('user', {})
+    user_email = (user_info or {}).get('email')
+    if not user_email:
+        return jsonify({"success": False, "message": "Not authenticated"}), 401
+
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"success": False, "message": "Invalid title"}), 400
+    title = body.get('title')
+    title = title.strip() if isinstance(title, str) else ''
+    if not title or len(title) > MAX_TITLE_LENGTH:
+        return jsonify({"success": False, "message": "Invalid title"}), 400
+
+    try:
+        with db_client.session_scope() as db_session:
+            if rename_user_conversation(db_session, user_email, conversation_id, title):
+                return jsonify({"success": True, "title": title})
+            return jsonify({"success": False, "message": "Conversation not found"}), 404
+    except Exception as e:
+        logger.error(f"Error renaming conversation: {e}")
+        return jsonify({"success": False, "message": "Failed to rename conversation"}), 500
 
 
 @api_endpoints.route('/conversations/<int:conversation_id>/load-permit', methods=['POST'])

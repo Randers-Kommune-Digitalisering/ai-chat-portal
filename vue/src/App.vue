@@ -19,7 +19,7 @@
             return map
         }, {})
     })
-    import { fetchConversations, disableConversation, fetchConversationLoadPermit } from '@/services/backend-service'
+    import { fetchConversations, disableConversation, renameConversation, fetchConversationLoadPermit } from '@/services/backend-service'
 
     const { cookies } = useCookies()
     const userInfo = ref(null)
@@ -36,12 +36,41 @@
     const route = useRoute()
     const hoverTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
     const conversationDropdown = ref({ visible: false, id: null, x: 0, y: 0 })
+    const editingConversationId = ref(null)
+    const renameFailedIds = ref(new Set())
     const externalLinkComponent = ref(null)
     const initialConversationDisplayLimit = 7
     const conversationDisplayLimit = ref(initialConversationDisplayLimit)
+    const sidebarScrollWindow = ref(null)
+    const hasContentBelowSidebarScrollWindow = ref(false)
+    let activeSidebarFadeHeader = null
 
     const displayedConversations = computed(() => userConversations.value.slice(0, conversationDisplayLimit.value))
     const canLoadMoreConversations = computed(() => displayedConversations.value.length < userConversations.value.length)
+
+    function updateSidebarScrollIndicators() {
+        const element = sidebarScrollWindow.value
+        if (!element) return
+
+        const hasContentAbove = element.scrollTop > 1
+        hasContentBelowSidebarScrollWindow.value = element.scrollTop + element.clientHeight < element.scrollHeight - 1
+
+        let nextFadeHeader = null
+        if (hasContentAbove) {
+            const windowTop = element.getBoundingClientRect().top
+            nextFadeHeader = [...element.querySelectorAll('.sidebar-section > .header')]
+                .filter(header => {
+                    const rect = header.getBoundingClientRect()
+                    return rect.top <= windowTop + 1 && rect.bottom > windowTop
+                })
+                .at(-1) ?? null
+        }
+        if (nextFadeHeader !== activeSidebarFadeHeader) {
+            activeSidebarFadeHeader?.classList.remove('has-scroll-fade')
+            activeSidebarFadeHeader = nextFadeHeader
+            activeSidebarFadeHeader?.classList.add('has-scroll-fade')
+        }
+    }
 
     function loadMoreConversations() {
         if (!canLoadMoreConversations.value) return
@@ -123,6 +152,10 @@
     const stickyAssistants = computed(() => visibleAssistants.value.filter(a => a.isSticky))
     const favoriteAssistants = computed(() => visibleAssistants.value.filter(a => a.isFavorite && !a.isSticky))
     const nonFavoriteAssistants = computed(() => visibleAssistants.value.filter(a => !a.isFavorite && !a.isSticky))
+
+    watch([favoriteAssistants, nonFavoriteAssistants, displayedConversations], () => {
+        nextTick(updateSidebarScrollIndicators)
+    }, { flush: 'post' })
 
     function saveFavoritesToCookies() {
         const favoriteUids = assistants.value.filter(a => a.isFavorite).map(a => a.uid)
@@ -319,6 +352,84 @@
             })
     }
 
+    function startRenameConversation(conversationId) {
+        conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+        renameFailedIds.value.delete(conversationId)
+        editingConversationId.value = conversationId
+        nextTick(() => {
+            const el = document.querySelector(`.conversation-title[data-conversation-id="${conversationId}"]`)
+            if (!el) return
+            el.focus()
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            const selection = window.getSelection()
+            selection.removeAllRanges()
+            selection.addRange(range)
+        })
+    }
+
+    function insertPlainTextAtCaret(el, text) {
+        const selection = window.getSelection()
+        if (!selection.rangeCount || !el.contains(selection.anchorNode)) return
+        const range = selection.getRangeAt(0)
+        range.deleteContents()
+        const node = document.createTextNode(text)
+        range.insertNode(node)
+        range.setStartAfter(node)
+        range.collapse(true)
+        selection.removeAllRanges()
+        selection.addRange(range)
+    }
+
+    function onConversationTitlePaste(event) {
+        event.preventDefault()
+        const text = (event.clipboardData?.getData('text/plain') || '').replace(/\s+/g, ' ')
+        insertPlainTextAtCaret(event.currentTarget, text)
+    }
+
+    // Fallback for browsers without 'plaintext-only': strip any markup the moment it appears.
+    function onConversationTitleInput(event) {
+        const el = event.currentTarget
+        if (el.children.length === 0) return
+        el.textContent = el.textContent.replace(/\s+/g, ' ')
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        range.collapse(false)
+        const selection = window.getSelection()
+        selection.removeAllRanges()
+        selection.addRange(range)
+    }
+
+    function onConversationTitleKeydown(event, conversation) {
+        if (event.key === 'Enter') {
+            event.preventDefault()
+            event.target.blur()
+        } else if (event.key === 'Escape') {
+            event.target.textContent = conversation.title
+            event.target.blur()
+        }
+    }
+
+    async function commitRenameConversation(event, conversation) {
+        if (editingConversationId.value !== conversation.id) return
+        editingConversationId.value = null
+        const el = event.target
+        // Caret navigation may have scrolled the overflow-hidden container; reset it.
+        if (el.parentElement) el.parentElement.scrollLeft = 0
+        const previousTitle = conversation.title
+        const newTitle = el.textContent.trim()
+        // Reset the DOM text so Vue stays in sync with the model after the user edited it directly.
+        el.textContent = previousTitle
+        if (!newTitle || newTitle === previousTitle) return
+
+        conversation.title = newTitle
+        const success = await renameConversation(conversation.id, newTitle)
+        if (!success && conversation.title === newTitle) {
+            conversation.title = previousTitle
+            renameFailedIds.value.add(conversation.id)
+        }
+    }
+
     function closeConversationDropdownOnOutsideClick(event) {
         if (!conversationDropdown.value.visible) return
         const target = event?.target
@@ -331,9 +442,18 @@
         conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
     }
 
+    // Clicks inside the iframe don't reach this document, but they move focus out of the window.
+    function closeConversationDropdownOnWindowBlur() {
+        if (conversationDropdown.value.visible)
+            conversationDropdown.value = { visible: false, id: null, x: 0, y: 0 }
+    }
+
     onMounted(async () => {
         // Close the conversation dropdown when clicking anywhere outside it.
         document.addEventListener('click', closeConversationDropdownOnOutsideClick)
+        window.addEventListener('blur', closeConversationDropdownOnWindowBlur)
+        window.addEventListener('resize', updateSidebarScrollIndicators)
+        nextTick(updateSidebarScrollIndicators)
 
         // Ensure the initial navigation has finished before reading params.
         await router.isReady()
@@ -361,6 +481,8 @@
 
     onBeforeUnmount(() => {
         document.removeEventListener('click', closeConversationDropdownOnOutsideClick)
+        window.removeEventListener('blur', closeConversationDropdownOnWindowBlur)
+        window.removeEventListener('resize', updateSidebarScrollIndicators)
         if (showHoverTooltip._timeoutId) {
             clearTimeout(showHoverTooltip._timeoutId)
             showHoverTooltip._timeoutId = undefined
@@ -562,7 +684,10 @@
             </div>
         </template>
 
-        <div class="sidebar-scrollwindow">
+        <div :class="['sidebar-scrollwindow-wrap', {
+            'has-content-below': hasContentBelowSidebarScrollWindow
+        }]">
+        <div ref="sidebarScrollWindow" class="sidebar-scrollwindow" @scroll="updateSidebarScrollIndicators">
 
         <template v-if="nonFavoriteAssistants.length > 0">
             <div class="sidebar-section margin-top">
@@ -605,12 +730,22 @@
                     @mouseleave="hideHoverTooltip"
                     v-for="conversation in displayedConversations"
                     :key="conversation.id"
-                    :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
+                    :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id || editingConversationId === conversation.id}]">
                         <div>
                             <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
-                            <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistantNameByUid[conversation.gpt_id] }}</span>
+                            <span class="gpt-label" v-if="currentConversationId !== conversation.id && editingConversationId !== conversation.id">{{ assistantNameByUid[conversation.gpt_id] }}</span>
                             <span @click.stop.prevent="toggleConversationDropdown(conversation.id, $event)" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
-                            <span class="conversation-title">{{ conversation.title }}</span>
+                            <span
+                                :class="['conversation-title', { 'rename-failed': renameFailedIds.has(conversation.id) }]"
+                                :data-conversation-id="conversation.id"
+                                :contenteditable="editingConversationId === conversation.id ? 'plaintext-only' : 'false'"
+                                v-text="conversation.title"
+                                @click="editingConversationId === conversation.id && $event.stopPropagation()"
+                                @keydown="onConversationTitleKeydown($event, conversation)"
+                                @paste="onConversationTitlePaste"
+                                @drop.prevent
+                                @input="onConversationTitleInput"
+                                @blur="commitRenameConversation($event, conversation)"></span>
                             <div class="tooltip">{{ conversation.title }}</div>
                         </div>
                 </a>
@@ -640,6 +775,7 @@
             </div>
         </div>
 
+        </div>
         </div>
 
         <div class="userinfoContainer">
@@ -679,8 +815,8 @@
         class="conversation-dropdown"
         :style="{ left: conversationDropdown.x + 'px', top: conversationDropdown.y + 'px' }"
         @click.stop>
-        <!-- <div class="dropdown-option">Omdøb samtale</div> -->
-        <div class="dropdown-option" @click.stop="_disableConversation(conversationDropdown.id)">Slet samtale</div>
+        <div class="dropdown-option" @click.stop="startRenameConversation(conversationDropdown.id)">Omdøb</div>
+        <div class="dropdown-option danger" @click.stop="_disableConversation(conversationDropdown.id)">Slet</div>
     </div>
 
 </template>
@@ -747,8 +883,9 @@
    sticky headers remain pinned only while their own section is in view. */
 .sidebar-scrollwindow {
     position: relative;
-    margin-top: 2.6rem;
+    flex: 1 1 auto;
     width: 100%;
+    min-height: 0;
     overflow-y: auto;
     /* Keep Y scroll but never show an X scrollbar */
     overflow-x: hidden;
@@ -756,6 +893,7 @@
     padding: 0;
     /* Sidebar-friendly, narrow scrollbar */
     scrollbar-width: thin;
+    scrollbar-color: #d6d6d6 transparent;
     &::-webkit-scrollbar {
         width: 0.5rem;
     }
@@ -767,8 +905,58 @@
     }
     &::-webkit-scrollbar-thumb {
         border: 0.15rem solid transparent; /* creates padding inside thumb */
+        background-color: #d6d6d6;
         background-clip: content-box;
     }
+}
+.sidebar-scrollwindow-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    margin-top: 2.6rem;
+    /* Bottom fade: adjust height to change its fade length. */
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2.5rem;
+        z-index: 6;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+        background: linear-gradient(to top, #FEFCF7, transparent);
+    }
+    &.has-content-below::after {
+        opacity: 1;
+    }
+}
+/* Top fade is anchored to the sticky header's bottom; height controls fade length. */
+.sidebar-scrollwindow .sidebar-section > .header::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 2.5rem;
+    box-sizing: border-box;
+    border-top: var(--scroll-fade-header-border);
+    z-index: 6;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    background: linear-gradient(to bottom, #FEFCF7, transparent);
+}
+.sidebar-scrollwindow .sidebar-section > .header.has-scroll-fade::after {
+    opacity: 1;
+    z-index: 7;
+}
+.sidebar-scrollwindow .sidebar-section > .header.has-scroll-fade {
+    border-bottom-color: transparent;
 }
 .sidebar-scrollwindow .sidebar-section {
     position: relative;
@@ -778,6 +966,7 @@
     margin-top: 2.6rem;
 }
 .sidebar-scrollwindow .sidebar-section > .header {
+    --scroll-fade-header-border: 1px dashed #eee;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -839,6 +1028,9 @@
     }
     .conversation-dropdown .dropdown-option:hover {
         background-color: #0000000a;
+    }
+    .conversation-dropdown .dropdown-option.danger {
+        color: #de4040;
     }
         .menuItem-list a, .menuItem-list span.item {
             text-decoration: none;
@@ -908,6 +1100,31 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+        .menuItem-list .conversation-title[contenteditable="plaintext-only"] {
+            outline: none;
+            cursor: text;
+            pointer-events: auto;
+        }
+        .menuItem-list .conversation-title.rename-failed {
+            color: #de4040;
+        }
+        /* .menuItem-list a:has(.conversation-title) > div:has(.conversation-title[contenteditable="plaintext-only"]) {
+            outline: none;
+        } */
+        .menuItem-list a:has(.conversation-title[contenteditable="plaintext-only"])::after {
+            content: "";
+            position: absolute;
+            left: 1rem;
+            right: 1rem;
+            bottom: 0.5rem;
+            height: 0.5px;
+            background: #b1abab;
+            pointer-events: none;
+        }
+        .menuItem-list .options-label:has(~ .conversation-title[contenteditable="plaintext-only"]) {
+            opacity: 0;
+            pointer-events: none;
         }
         .menuItem-list a .gpt-label {
             visibility: visible;
@@ -1166,6 +1383,18 @@
 
 
 @media (prefers-color-scheme: dark) {
+    .sidebar-scrollwindow-wrap::after {
+        background: linear-gradient(to top, #252629, transparent);
+    }
+    .sidebar-scrollwindow .sidebar-section > .header::after {
+        background: linear-gradient(to bottom, #252629, transparent);
+    }
+    .sidebar-scrollwindow {
+        scrollbar-color: #555555 transparent;
+        &::-webkit-scrollbar-thumb {
+            background-color: #555555;
+        }
+    }
     .sidebar, .infobar {
         color: #eee;
     }
@@ -1180,6 +1409,9 @@
     .sidebar .header, .sidebar .no-header {
         border-bottom: 1px dashed rgba(255,255,255,0.08);
         background-color: inherit;
+    }
+    .sidebar-scrollwindow .sidebar-section > .header {
+        --scroll-fade-header-border: 1px dashed rgba(255,255,255,0.08);
     }
         .menuItem-list a.router-link-active {
             background-color: #7d7d7d25;
