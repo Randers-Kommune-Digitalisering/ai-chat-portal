@@ -41,9 +41,36 @@
     const externalLinkComponent = ref(null)
     const initialConversationDisplayLimit = 7
     const conversationDisplayLimit = ref(initialConversationDisplayLimit)
+    const sidebarScrollWindow = ref(null)
+    const hasContentBelowSidebarScrollWindow = ref(false)
+    let activeSidebarFadeHeader = null
 
     const displayedConversations = computed(() => userConversations.value.slice(0, conversationDisplayLimit.value))
     const canLoadMoreConversations = computed(() => displayedConversations.value.length < userConversations.value.length)
+
+    function updateSidebarScrollIndicators() {
+        const element = sidebarScrollWindow.value
+        if (!element) return
+
+        const hasContentAbove = element.scrollTop > 1
+        hasContentBelowSidebarScrollWindow.value = element.scrollTop + element.clientHeight < element.scrollHeight - 1
+
+        let nextFadeHeader = null
+        if (hasContentAbove) {
+            const windowTop = element.getBoundingClientRect().top
+            nextFadeHeader = [...element.querySelectorAll('.sidebar-section > .header')]
+                .filter(header => {
+                    const rect = header.getBoundingClientRect()
+                    return rect.top <= windowTop + 1 && rect.bottom > windowTop
+                })
+                .at(-1) ?? null
+        }
+        if (nextFadeHeader !== activeSidebarFadeHeader) {
+            activeSidebarFadeHeader?.classList.remove('has-scroll-fade')
+            activeSidebarFadeHeader = nextFadeHeader
+            activeSidebarFadeHeader?.classList.add('has-scroll-fade')
+        }
+    }
 
     function loadMoreConversations() {
         if (!canLoadMoreConversations.value) return
@@ -125,6 +152,10 @@
     const stickyAssistants = computed(() => visibleAssistants.value.filter(a => a.isSticky))
     const favoriteAssistants = computed(() => visibleAssistants.value.filter(a => a.isFavorite && !a.isSticky))
     const nonFavoriteAssistants = computed(() => visibleAssistants.value.filter(a => !a.isFavorite && !a.isSticky))
+
+    watch([favoriteAssistants, nonFavoriteAssistants, displayedConversations], () => {
+        nextTick(updateSidebarScrollIndicators)
+    }, { flush: 'post' })
 
     function saveFavoritesToCookies() {
         const favoriteUids = assistants.value.filter(a => a.isFavorite).map(a => a.uid)
@@ -421,6 +452,8 @@
         // Close the conversation dropdown when clicking anywhere outside it.
         document.addEventListener('click', closeConversationDropdownOnOutsideClick)
         window.addEventListener('blur', closeConversationDropdownOnWindowBlur)
+        window.addEventListener('resize', updateSidebarScrollIndicators)
+        nextTick(updateSidebarScrollIndicators)
 
         // Ensure the initial navigation has finished before reading params.
         await router.isReady()
@@ -449,6 +482,7 @@
     onBeforeUnmount(() => {
         document.removeEventListener('click', closeConversationDropdownOnOutsideClick)
         window.removeEventListener('blur', closeConversationDropdownOnWindowBlur)
+        window.removeEventListener('resize', updateSidebarScrollIndicators)
         if (showHoverTooltip._timeoutId) {
             clearTimeout(showHoverTooltip._timeoutId)
             showHoverTooltip._timeoutId = undefined
@@ -650,7 +684,10 @@
             </div>
         </template>
 
-        <div class="sidebar-scrollwindow">
+        <div :class="['sidebar-scrollwindow-wrap', {
+            'has-content-below': hasContentBelowSidebarScrollWindow
+        }]">
+        <div ref="sidebarScrollWindow" class="sidebar-scrollwindow" @scroll="updateSidebarScrollIndicators">
 
         <template v-if="nonFavoriteAssistants.length > 0">
             <div class="sidebar-section margin-top">
@@ -738,6 +775,7 @@
             </div>
         </div>
 
+        </div>
         </div>
 
         <div class="userinfoContainer">
@@ -845,8 +883,9 @@
    sticky headers remain pinned only while their own section is in view. */
 .sidebar-scrollwindow {
     position: relative;
-    margin-top: 2.6rem;
+    flex: 1 1 auto;
     width: 100%;
+    min-height: 0;
     overflow-y: auto;
     /* Keep Y scroll but never show an X scrollbar */
     overflow-x: hidden;
@@ -869,6 +908,49 @@
         background-color: #d6d6d6;
         background-clip: content-box;
     }
+}
+.sidebar-scrollwindow-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    margin-top: 2.6rem;
+    /* Bottom fade: adjust height to change its fade length. */
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2.5rem;
+        z-index: 6;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease;
+        background: linear-gradient(to top, #FEFCF7, transparent);
+    }
+    &.has-content-below::after {
+        opacity: 1;
+    }
+}
+/* Top fade: adjust top to leave space below the header border; height controls fade length. */
+.sidebar-scrollwindow .sidebar-section > .header::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    height: 2.5rem;
+    z-index: 6;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    background: linear-gradient(to bottom, #FEFCF7, transparent);
+}
+.sidebar-scrollwindow .sidebar-section > .header.has-scroll-fade::after {
+    opacity: 1;
 }
 .sidebar-scrollwindow .sidebar-section {
     position: relative;
@@ -1291,6 +1373,12 @@
 
 
 @media (prefers-color-scheme: dark) {
+    .sidebar-scrollwindow-wrap::after {
+        background: linear-gradient(to top, #252629, transparent);
+    }
+    .sidebar-scrollwindow .sidebar-section > .header::after {
+        background: linear-gradient(to bottom, #252629, transparent);
+    }
     .sidebar-scrollwindow {
         scrollbar-color: #555555 transparent;
         &::-webkit-scrollbar-thumb {
