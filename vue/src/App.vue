@@ -816,7 +816,7 @@
         :style="{ left: conversationDropdown.x + 'px', top: conversationDropdown.y + 'px' }"
         @click.stop>
         <div class="dropdown-option" @click.stop="startRenameConversation(conversationDropdown.id)">Omdøb</div>
-        <div class="dropdown-option" @click.stop="_disableConversation(conversationDropdown.id)">Slet</div>
+        <div class="dropdown-option danger" @click.stop="_disableConversation(conversationDropdown.id)">Slet</div>
     </div>
 
 </template>
@@ -1021,6 +1021,9 @@
     }
     .conversation-dropdown .dropdown-option:hover {
         background-color: #0000000a;
+    }
+    .conversation-dropdown .dropdown-option.danger {
+        color: #de4040;
     }
         .menuItem-list a, .menuItem-list span.item {
             text-decoration: none;
