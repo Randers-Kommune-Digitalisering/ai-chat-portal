@@ -62,7 +62,10 @@ def rename_conversation(conversation_id: int):
     if not user_email:
         return jsonify({"success": False, "message": "Not authenticated"}), 401
 
-    title = (request.get_json(silent=True) or {}).get('title')
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"success": False, "message": "Invalid title"}), 400
+    title = body.get('title')
     title = title.strip() if isinstance(title, str) else ''
     if not title or len(title) > MAX_TITLE_LENGTH:
         return jsonify({"success": False, "message": "Invalid title"}), 400
