@@ -383,6 +383,8 @@
         if (editingConversationId.value !== conversation.id) return
         editingConversationId.value = null
         const el = event.target
+        // Caret navigation may have scrolled the overflow-hidden container; reset it.
+        if (el.parentElement) el.parentElement.scrollLeft = 0
         const previousTitle = conversation.title
         const newTitle = el.textContent.trim()
         // Reset the DOM text so Vue stays in sync with the model after the user edited it directly.
@@ -691,10 +693,10 @@
                     @mouseleave="hideHoverTooltip"
                     v-for="conversation in displayedConversations"
                     :key="conversation.id"
-                    :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id }]">
+                    :class="['conversation-link', {'disabled': isLoadingConversation && currentConversationId !== conversation.id , 'selected': currentConversationId === conversation.id, 'dropdown-open': conversationDropdown.id === conversation.id || editingConversationId === conversation.id}]">
                         <div>
                             <i :class="[(currentConversationId === conversation.id ? 'fa-solid' : 'fa-regular'), 'fa-message']"></i>
-                            <span class="gpt-label" v-if="currentConversationId !== conversation.id">{{ assistantNameByUid[conversation.gpt_id] }}</span>
+                            <span class="gpt-label" v-if="currentConversationId !== conversation.id && editingConversationId !== conversation.id">{{ assistantNameByUid[conversation.gpt_id] }}</span>
                             <span @click.stop.prevent="toggleConversationDropdown(conversation.id, $event)" class="options-label"><i class="fa-solid fa-ellipsis-vertical"></i></span>
                             <span
                                 :class="['conversation-title', { 'rename-failed': renameFailedIds.has(conversation.id) }]"
@@ -775,8 +777,8 @@
         class="conversation-dropdown"
         :style="{ left: conversationDropdown.x + 'px', top: conversationDropdown.y + 'px' }"
         @click.stop>
-        <div class="dropdown-option" @click.stop="startRenameConversation(conversationDropdown.id)">Omdøb samtale</div>
-        <div class="dropdown-option" @click.stop="_disableConversation(conversationDropdown.id)">Slet samtale</div>
+        <div class="dropdown-option" @click.stop="startRenameConversation(conversationDropdown.id)">Omdøb</div>
+        <div class="dropdown-option" @click.stop="_disableConversation(conversationDropdown.id)">Slet</div>
     </div>
 
 </template>
@@ -852,6 +854,7 @@
     padding: 0;
     /* Sidebar-friendly, narrow scrollbar */
     scrollbar-width: thin;
+    scrollbar-color: #d6d6d6 transparent;
     &::-webkit-scrollbar {
         width: 0.5rem;
     }
@@ -863,6 +866,7 @@
     }
     &::-webkit-scrollbar-thumb {
         border: 0.15rem solid transparent; /* creates padding inside thumb */
+        background-color: #d6d6d6;
         background-clip: content-box;
     }
 }
@@ -1011,7 +1015,24 @@
             pointer-events: auto;
         }
         .menuItem-list .conversation-title.rename-failed {
-            color: #c62828;
+            color: #de4040;
+        }
+        /* .menuItem-list a:has(.conversation-title) > div:has(.conversation-title[contenteditable="plaintext-only"]) {
+            outline: none;
+        } */
+        .menuItem-list a:has(.conversation-title[contenteditable="plaintext-only"])::after {
+            content: "";
+            position: absolute;
+            left: 1rem;
+            right: 1rem;
+            bottom: 0.5rem;
+            height: 0.5px;
+            background: #b1abab;
+            pointer-events: none;
+        }
+        .menuItem-list .options-label:has(~ .conversation-title[contenteditable="plaintext-only"]) {
+            opacity: 0;
+            pointer-events: none;
         }
         .menuItem-list a .gpt-label {
             visibility: visible;
@@ -1270,6 +1291,12 @@
 
 
 @media (prefers-color-scheme: dark) {
+    .sidebar-scrollwindow {
+        scrollbar-color: #555555 transparent;
+        &::-webkit-scrollbar-thumb {
+            background-color: #555555;
+        }
+    }
     .sidebar, .infobar {
         color: #eee;
     }
