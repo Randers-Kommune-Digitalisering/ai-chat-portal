@@ -202,7 +202,7 @@
         <iframe
             ref="iframeRef"
             :src="iframeSrc"
-            allow="clipboard-read; clipboard-write; fullscreen"
+            allow="clipboard-read; clipboard-write; fullscreen; focus-without-user-activation"
             style="width: 100%; height: 100dvh; border: none;"
             @load="onIframeLoad"
             :class="{ 'iframe-loading': loading }"
