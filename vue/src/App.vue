@@ -935,14 +935,16 @@
         opacity: 1;
     }
 }
-/* Top fade: adjust top to leave space below the header border; height controls fade length. */
+/* Top fade is anchored to the sticky header's bottom; height controls fade length. */
 .sidebar-scrollwindow .sidebar-section > .header::after {
     content: "";
     position: absolute;
-    top: calc(100% + 1px);
+    top: 100%;
     left: 0;
     right: 0;
     height: 2.5rem;
+    box-sizing: border-box;
+    border-top: var(--scroll-fade-header-border);
     z-index: 6;
     opacity: 0;
     pointer-events: none;
@@ -951,6 +953,10 @@
 }
 .sidebar-scrollwindow .sidebar-section > .header.has-scroll-fade::after {
     opacity: 1;
+    z-index: 7;
+}
+.sidebar-scrollwindow .sidebar-section > .header.has-scroll-fade {
+    border-bottom-color: transparent;
 }
 .sidebar-scrollwindow .sidebar-section {
     position: relative;
@@ -960,6 +966,7 @@
     margin-top: 2.6rem;
 }
 .sidebar-scrollwindow .sidebar-section > .header {
+    --scroll-fade-header-border: 1px dashed #eee;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -1402,6 +1409,9 @@
     .sidebar .header, .sidebar .no-header {
         border-bottom: 1px dashed rgba(255,255,255,0.08);
         background-color: inherit;
+    }
+    .sidebar-scrollwindow .sidebar-section > .header {
+        --scroll-fade-header-border: 1px dashed rgba(255,255,255,0.08);
     }
         .menuItem-list a.router-link-active {
             background-color: #7d7d7d25;
